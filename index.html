@@ -247,6 +247,27 @@ function qrSvg(text){
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
   return `<svg viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="참여 QR 코드"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#14101C"/></svg>`;
 }
+async function qrImage(text,title,code){
+  const q=qrcode(0,'M');q.addData(text);q.make();
+  const n=q.getModuleCount(),W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),FF='"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  const L0='심정공유 팀 나누기',L1='휴대폰 카메라로 QR을 찍어 참여하세요',L2='참가 코드 '+code;
+  try{await Promise.all([['800 64px',title],['700 30px',L0],['700 40px',L1],['700 34px',L2]].map(([f,t])=>document.fonts.load(f+' '+FF,t)))}catch(e){}
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+  x.fillStyle='#2A1F3D';x.fillRect(0,0,W,H);
+  ['#E5484D','#F5C400','#0B7BE0'].forEach((col,i)=>{x.fillStyle=col;x.beginPath();x.arc(104+i*34,112,12,0,Math.PI*2);x.fill()});
+  x.textBaseline='middle';x.textAlign='left';x.fillStyle='rgba(255,255,255,.72)';x.font='700 30px '+FF;x.fillText(L0,196,113);
+  let fs=64,t=title;
+  for(;fs>40;fs-=4){x.font='800 '+fs+'px '+FF;if(x.measureText(t).width<=900)break}
+  if(x.measureText(t).width>900){while(t.length>1&&x.measureText(t+'…').width>900)t=t.slice(0,-1);t+='…'}
+  x.textBaseline='alphabetic';x.fillStyle='#fff';x.fillText(t,92,222);
+  rr(90,262,900,900,48);x.fillStyle='#fff';x.fill();
+  const m=Math.floor(740/n),sz=m*n,ox=Math.round(90+(900-sz)/2),oy=Math.round(262+(900-sz)/2);x.fillStyle='#14101C';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(ox+k*m,oy+r*m,m,m);
+  x.textAlign='center';x.fillStyle='#fff';x.font='700 40px '+FF;x.fillText(L1,W/2,1238);
+  x.fillStyle='#CFC6E0';x.font='700 34px '+FF;x.fillText(L2,W/2,1300);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
 let toastT;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3400)}
 function errMsg(e){
@@ -474,6 +495,7 @@ function hostView(store,code){
   store.role?.(code,'host');
   const joinUrl=BASE+'?s='+code+(store.demo&&location.protocol!=='file:'?'&demo':'');
   let qr='';
+  const canShare=(()=>{try{return!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'qr.png',{type:'image/png'})]}))}catch(e){return false}})();
   (typeof qrcode==='function'?Promise.resolve():loadScript(LIB.qr)).then(()=>{qr=qrSvg(joinUrl);if(H.built)sync()}).catch(()=>toast('QR을 그리지 못했어요. 링크 복사로 공유해 주세요.'));
   let wl=null;const wake=async()=>{try{if(!wl&&navigator.wakeLock&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}};
   document.addEventListener('visibilitychange',wake);
@@ -513,6 +535,15 @@ function hostView(store,code){
     H.resetting=true;set({status:'waiting',teams:0});
     try{await store.setTeams(code,H.people.filter(p=>p.team!=null).map(p=>({id:p.id,team:null,leader:false})))}catch(e){toast(errMsg(e))}
     H.resetting=false;H.view='teams';sync();
+  }
+  async function qrOut(share){
+    if(typeof qrcode!=='function'){toast('QR을 준비하는 중이에요. 잠시 후 다시 눌러 주세요.');return}
+    const title=H.s.title||'심정공유',blob=await qrImage(joinUrl,title,code);
+    const name=(title.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'심정공유')+' QR '+code+'.png';
+    if(share){try{await navigator.share({files:[new File([blob],name,{type:'image/png'})],title,text:title+' 참여 링크: '+joinUrl});return}catch(e){if(e.name==='AbortError')return}}
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);toast('QR 이미지를 저장했어요. 단톡방이나 문자로 보내 보세요.');
   }
   /* late arrivals go to the smallest team */
   function autoLate(force){
@@ -577,6 +608,7 @@ function hostView(store,code){
       else if(a==='reset'){if(arm('reset'))reset()}
       else if(a==='rm'){if(arm('rm:'+b.dataset.id))store.remove(code,b.dataset.id).catch(e=>toast(errMsg(e)))}
       else if(a==='late')autoLate(true);
+      else if(a==='saveqr'||a==='shareqr')qrOut(a==='shareqr');
       else if(a==='copy')navigator.clipboard.writeText(joinUrl).then(()=>toast('참여 링크를 복사했어요'),()=>toast(joinUrl));
       else if(a==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('이 브라우저에서는 전체화면을 쓸 수 없어요'))}
       else if(a==='fake'){const used=new Set(H.people.map(p=>p.name));const pool=['김하늘','이소망','박은혜','최다윗','정사랑','강믿음','조한결','윤가온','장예찬','임온유','한빛나','오새봄','서다온','신하람','권이레','황보람','안나래','송찬미','전루아','홍다솜','문시온','배은총','유하진','남궁별'].filter(n=>!used.has(n));store.addFake(code,shuffle(pool).slice(0,8))}
@@ -617,7 +649,7 @@ function hostView(store,code){
       return`<div class="qrwrap"><div class="qrcard">${qr||'<div class="qrwait">QR 준비 중…</div>'}</div><div>
         <div class="eyebrow">휴대폰 카메라로 QR을 찍어 참여하세요</div>
         <div class="bigcount"><span class="live" aria-hidden="true"></span>${n}<small>명 참여</small></div>
-        <div class="urlrow"><span class="joinurl">${esc(joinUrl.replace(/^https?:\/\//,''))}</span><button class="btn sm ghost" data-act="copy">링크 복사</button></div>
+        <div class="urlrow"><span class="joinurl">${esc(joinUrl.replace(/^https?:\/\//,''))}</span><button class="btn sm ghost" data-act="copy">링크 복사</button><button class="btn sm ghost" data-act="saveqr">QR 이미지 저장</button>${canShare?'<button class="btn sm ghost" data-act="shareqr">QR 공유</button>':''}</div>
         <div class="codebig">참가 코드<b>${esc(code)}</b></div>
         ${s.status==='assigned'?`<p class="hint">팀은 이미 나뉘었어요. ${s.autoLate?'지금 들어오는 사람은 인원이 적은 팀에 자동으로 들어가요.':'지금 들어오는 사람은 ‘배정 대기’로 모여요.'}</p>`:''}
         <div class="chips">${shown.map(p=>`<span class="chip${H.seenInit&&!H.seen.has(p.id)?' new':''}">${esc(p.name)}</span>`).join('')}${n>60?`<span class="chip more">외 ${n-60}명</span>`:''}</div>
