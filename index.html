@@ -5,22 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>심정공유 팀 나누기</title>
 <meta name="theme-color" content="#2A1F3D">
+<meta name="color-scheme" content="light">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <script>
 /* =====================================================================
-   기본값 그대로 바로 동작합니다. (공개 실시간 서버 두 곳에 동시에 연결)
-   ① (선택) 자체 Firebase를 쓰려면 README.md 안내대로 값을 붙여넣으세요.
-   ② 오가는 내용은 모두 참가 코드로 암호화되어 서버에서는 이름을 볼 수 없어요.
+   공개 실시간 서버 두 곳에 동시에 연결해서 동작합니다. 설정은 필요 없어요.
+   오가는 내용은 모두 참가 코드로 암호화되고, 팀원 명단과 메시지는
+   받는 사람만 열 수 있게 한 번 더 암호화돼요.
    파일을 더블클릭해서 열면(file://) 같은 브라우저 탭끼리만 연결되는 '체험 모드'로 동작해요.
    ===================================================================== */
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
-};
 const MQTT_BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 </script>
 <style>
@@ -29,12 +23,13 @@ const MQTT_BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com
    PICTURE host: a big QR + live count, then a board of team cards; phone: the whole screen becomes the team flag
    COLOUR  white ground, deep plum ink, twelve team colours carry the energy
    TYPE    Pretendard, heavy numerals · LAYOUT stage | 380px control panel, one column on phones */
-:root{color-scheme:light dark;--bg:light-dark(#F5F3F8,#131019);--card:light-dark(#FFFFFF,#1E1926);--ink:light-dark(#241B33,#F1ECF7);--mute:light-dark(#6D6580,#A89FB6);--line:light-dark(#E3DEEA,#342C40);--soft:light-dark(#EFEBF4,#292233);--pri:light-dark(#2A1F3D,#EDE6F7);--pri-ink:light-dark(#FFFFFF,#1A1422);--live:#FF5A4E}
+:root{color-scheme:light;--bg:light-dark(#F5F3F8,#131019);--card:light-dark(#FFFFFF,#1E1926);--ink:light-dark(#241B33,#F1ECF7);--mute:light-dark(#6D6580,#A89FB6);--line:light-dark(#E3DEEA,#342C40);--soft:light-dark(#EFEBF4,#292233);--pri:light-dark(#2A1F3D,#EDE6F7);--pri-ink:light-dark(#FFFFFF,#1A1422);--live:#FF5A4E}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;-webkit-tap-highlight-color:transparent;min-height:100dvh}
 button,input,textarea,output{font:inherit;color:inherit}
 h1,h2{text-wrap:balance}
+[hidden]{display:none!important}
 :focus-visible{outline:3px solid #7C5CFF;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -86,7 +81,8 @@ html[data-net=off] #netbar{display:block}
 .start .btn.huge{margin-top:14px}
 .start a.btn{margin-top:8px}
 .tickets{display:flex;gap:8px;margin:0 0 22px}
-.tickets span{width:46px;height:58px;border-radius:12px;background:var(--tc);color:var(--tk);display:grid;place-items:center;font-weight:900;font-size:22px;transform:rotate(var(--r));box-shadow:0 8px 16px -10px rgba(0,0,0,.6)}
+.tickets span{width:46px;height:58px;border-radius:12px;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;font-weight:900;font-size:22px;transform:rotate(var(--r));box-shadow:0 8px 16px -10px rgba(0,0,0,.6)}
+.tickets span:nth-child(even){background:var(--soft);color:var(--ink)}
 .row{display:flex;gap:8px}.row input{flex:1;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
 </style>
 <div id="app"><div class="center muted">불러오는 중…</div></div>
@@ -124,7 +120,7 @@ html[data-net=off] #netbar{display:block}
 .plist li:hover{background:var(--soft)}
 .plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .plist .empty{color:var(--mute);font-size:14px;padding:8px}
-.tdot{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.tdot{min-width:28px;height:24px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;background:var(--pri);color:var(--pri-ink)}
 .tdot.none{border:1.5px dashed var(--line)}
 .x{min-width:44px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--mute);cursor:pointer;font-size:20px;line-height:1}
 .x.arm{background:#E5484D;color:#fff;font-size:13px;font-weight:800;padding:0 10px}
@@ -152,57 +148,176 @@ html[data-net=off] #netbar{display:block}
 .bhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px;margin-bottom:22px}
 .bhead h2{font-size:clamp(28px,3.4vw,46px);line-height:1.08;margin:0}
 .bhead p{margin:6px 0 0;font-size:18px}
-.topicbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;max-width:520px}
-.topicbox .lbl{margin:0 0 2px}.topicbox b{font-size:19px;line-height:1.4}
-.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
-.tcard{background:var(--tc);color:var(--tk);border-radius:20px;padding:16px 18px 18px;box-shadow:0 12px 28px -20px rgba(0,0,0,.7)}
-.tcard .th{display:flex;align-items:baseline;gap:8px}
-.tcard .tn{font-size:46px;font-weight:900;line-height:1;letter-spacing:-.03em}
-.tcard .tl{font-weight:800;font-size:17px}
-.tcard .tc{margin-left:auto;font-weight:700;font-size:14px;opacity:.85;white-space:nowrap}
-.tcard ul{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1.5px solid color-mix(in srgb,currentColor 25%,transparent);display:grid;gap:4px;font-size:19px;font-weight:600;line-height:1.35}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
+.tile b{display:block;font-size:42px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.tile span{font-size:14px;color:var(--mute);font-weight:700}
+.qed{display:grid;gap:8px}
+.qrow{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:6px;align-items:start}
+.qrow .qn{height:48px;display:grid;place-items:center;font-weight:800;color:var(--mute)}
+.qrow textarea{min-height:48px;padding:12px;font-size:15px;line-height:1.45}
+.qf{display:grid;gap:4px}
+.qrow textarea.qnote-in{min-height:40px;padding:9px 12px;font-size:14px;color:var(--mute);background:var(--soft);border-color:transparent}
+.qrow textarea.qnote-in:focus{background:var(--card);border-color:#7C5CFF;color:var(--ink)}
+.qadd{justify-self:start}
+.host.present .panel{display:none}
+.amodal{position:fixed;inset:0;z-index:25;background:rgba(20,14,30,.55);display:grid;place-items:center;padding:20px}
+.amodal-in{width:min(920px,100%);max-height:calc(100dvh - 40px);overflow:auto;background:var(--card);border-radius:20px;padding:20px 22px 28px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}
+.amhead{position:sticky;top:-20px;z-index:1;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;background:var(--card);padding:6px 0 10px;margin-top:-6px}
+.amhead h2{margin:0;font-size:22px}
+.amhead input[type=search]{width:auto;flex:1 1 200px;padding:10px 14px;font-size:15px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.am-seg{margin:0}.am-seg button{padding:0 14px}
+.am-warn{margin:0 0 14px}
+.ap{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.ap summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-size:16px}
+.ap summary::-webkit-details-marker{display:none}
+.ap summary .muted{margin-left:auto;font-size:13px}
+.ap[open] summary{background:var(--soft)}
+.aq{margin:0;padding:6px 16px 12px 36px}
+.aq li{padding:8px 0;border-bottom:1px solid var(--line)}.aq li:last-child{border-bottom:0}
+.aq .q,.aqs h3{font-size:14px;font-weight:700;color:var(--mute);margin:0}
+.aq .a,.aqs li p{margin:4px 0 0;font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.aq .a.none{color:var(--mute)}
+.aqs{margin-bottom:22px}.aqs h3{font-size:16px;color:var(--ink);margin-bottom:8px}
+.aqs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.aqs li{background:var(--soft);border-radius:12px;padding:10px 14px}
+.aqs .who{display:flex;align-items:center;gap:8px;font-size:14px}
+.host.present .hgrid{grid-template-columns:minmax(0,1fr)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px 14px}
+.tcard .th{display:flex;align-items:baseline;gap:4px;border-bottom:1.5px solid var(--line);padding-bottom:8px}
+.tcard .tn{font-size:30px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.tcard .tl{font-weight:800;font-size:16px}
+.tcard .tc{margin-left:auto;color:var(--mute);font-size:14px;font-weight:700;white-space:nowrap}
+.tcard ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;font-size:18px;font-weight:600;line-height:1.35}
+.board.dense{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+.board.dense .tcard{padding:9px 12px 10px}
+.board.dense .tcard .tn{font-size:24px}
+.board.dense .tcard ul{font-size:15px;margin-top:6px}
 .pending{margin-top:18px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px dashed var(--line)}
 </style>
 
 <style>
 /* participant (phone) */
-.guest{max-width:480px;margin:0 auto;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.guest{max-width:520px;margin:0 auto;min-height:100dvh;padding:0 16px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.guest.plain{padding-top:max(20px,env(safe-area-inset-top))}
 .gtop{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
 .gtop .gc{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.08em}
 .gcard h1{font-size:30px;line-height:1.15;margin:0 0 8px}
 .gcard>p.muted{margin:0 0 18px}
 .gcard .btn{margin-top:12px}
-.wait{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding-bottom:8vh}
-.wait h1{font-size:28px;line-height:1.2;margin:0 0 10px}
-.wait p{margin:0;max-width:30em}
-.cnt{margin-top:22px;padding:10px 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:15px}
-.cnt b{font-variant-numeric:tabular-nums}
-.hop{display:flex;gap:12px;height:76px;align-items:flex-end;margin-bottom:14px}
-.hop i{width:22px;height:22px;border-radius:50%;animation:hop 1.3s ease-in-out infinite}
-.hop i:nth-child(1){background:#E5484D}.hop i:nth-child(2){background:#F5C400;animation-delay:.15s}.hop i:nth-child(3){background:#0B7BE0;animation-delay:.3s}
-@keyframes hop{0%,55%,100%{transform:translateY(0)}28%{transform:translateY(-40px)}}
-.leave{display:flex;flex-direction:column;align-items:center;gap:6px}
+.leave{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:auto}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:44px;padding:0 12px;cursor:pointer}
-/* the phone becomes the team flag */
-body.v-team{background:var(--tc);color:var(--tk)}
-.team{max-width:480px;margin:0 auto;min-height:100dvh;padding:max(18px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
-.ttop{font-weight:800;font-size:15px;opacity:.85}
-.tbig{display:flex;align-items:baseline;justify-content:center;gap:4px;margin-top:4vh}
-.tbig .n{font-size:min(46vw,230px);font-weight:900;line-height:.86;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.tbig .t{font-size:min(13vw,60px);font-weight:800}
-.tcolor{font-size:24px;font-weight:800}
-.find{font-size:17px;font-weight:600;margin:2px 0 12px;opacity:.92}
-.melead{background:rgba(255,255,255,.95);color:#241B33;font-weight:800;padding:10px 16px;border-radius:12px;margin-bottom:6px}
-.wcard{width:100%;background:#fff;color:#241B33;border-radius:20px;padding:16px 18px;text-align:left;box-shadow:0 14px 30px -20px rgba(0,0,0,.6);margin-top:8px}
-.wcard .lbl{color:#6D6580}
-.wcard ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.wcard li{font-size:19px;font-weight:600;padding:5px 0;border-bottom:1px solid #EFEBF4}
-.wcard li:last-child{border-bottom:0}
-.wcard .badge.me{background:var(--tc);color:var(--tk)}
-.wcard .topic{margin:0;font-size:18px;font-weight:600;line-height:1.5}
-.reveal .tbig{animation:pop .7s cubic-bezier(.2,1.4,.4,1)}
-.reveal .tcolor,.reveal .find{animation:fade .6s .25s both}
-@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* sticky bar: my team, always on top while writing */
+.gbar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:max(12px,env(safe-area-inset-top)) 16px 12px;min-height:66px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.gbar .st{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--mute)}
+.gbar .cnt{margin-left:auto;font-weight:600}
+.gbar .pulse{width:10px;height:10px;border-radius:50%;background:#F5A524;animation:blink 1.4s ease-in-out infinite}
+.gbar.on{background:#2A1F3D;color:#fff;border-bottom-color:#2A1F3D}
+.gbar .tno{font-size:44px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gbar .tno small{font-size:20px;margin-left:2px;letter-spacing:0}
+.gbar .tmsg{font-size:16px;font-weight:800;line-height:1.35}
+.gbar .tmsg span{display:block;font-weight:600;opacity:.75;font-size:13px}
+.gbar.flash{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(124,92,255,.8);filter:brightness(1.6)}100%{box-shadow:0 0 0 24px rgba(124,92,255,0);filter:none}}
+/* questions, one at a time */
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--mute)}
+.qdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.qdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.qdots i.done{background:#9C8FC4}.qdots i.on{background:var(--pri);width:18px;border-radius:4px}
+.qtext{font-size:23px;line-height:1.4;margin:12px 0 14px}
+.qnote{margin:-6px 0 16px;font-size:15px;line-height:1.6;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.qcard textarea{min-height:190px;font-size:17px;line-height:1.65}
+.qnav{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}
+.copyrow{display:grid;gap:8px;margin:14px 0 6px}.copyrow.two{grid-template-columns:2fr 1fr}
+.sum{list-style:none;margin:8px 0 0;padding:0}
+.sum li{padding:12px 0;border-bottom:1px solid var(--line)}
+.sum li:last-child{border-bottom:0}
+.sum .q{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:700;color:var(--mute)}
+.sum .q button{flex:none;background:none;border:0;color:light-dark(#5B3FD0,#B7A6FF);font-weight:800;font-size:14px;min-height:40px;padding:0 4px;cursor:pointer}
+.sum .a{margin:4px 0 0;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.sum .a.empty{color:var(--mute)}
+.badge.me{background:#2A1F3D;color:#fff}
+/* tabs: questions | messages */
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:13px;padding:4px;gap:4px}
+.tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:800;color:var(--mute);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tcount{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#E5484D;color:#fff;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+/* message card: plum card lit from above, the message in handwriting. A background picture can replace the face via --mc-img; --tb-y / --tb-x set the margins around the text */
+.mc{--tb-y:18%;--tb-x:12%;position:relative;container-type:inline-size;aspect-ratio:5/7;width:100%;border-radius:5cqw;overflow:hidden;color:#FFF8EA;background:#231933;box-shadow:0 2cqw 6cqw -2cqw rgba(42,31,61,.55);text-align:center}
+.mc::before{content:"";position:absolute;inset:0;background:var(--mc-img,radial-gradient(ellipse 85% 60% at 50% -8%,rgba(255,222,150,.55),rgba(255,222,150,.12) 45%,transparent 70%),radial-gradient(ellipse 80% 50% at 50% 112%,rgba(150,120,220,.45),transparent 70%),linear-gradient(180deg,#2E2246,#1E1630)) center/cover no-repeat}
+.mc-body{position:absolute;inset:var(--tb-y) var(--tb-x);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mc-text{margin:0;width:100%;font:400 10cqw/1.3 "Nanum Pen Script","Gaegu",cursive;text-align:center;white-space:pre-wrap;word-break:keep-all;overflow-wrap:normal;color:#FFF8EA;text-shadow:0 0 2.4cqw rgba(255,214,140,.35)}
+textarea.mc-text{height:auto;border:0;background:transparent;resize:none;padding:0;outline:0;display:block;color:#FFF8EA;overflow:hidden}
+.mc-mirror{position:absolute;left:0;right:0;top:0;visibility:hidden;pointer-events:none}
+textarea.mc-text::placeholder{color:rgba(255,240,215,.55)}
+.mc-wrap{position:relative;max-width:340px;margin:0 auto}
+.mc-edit:focus-within{box-shadow:0 0 0 3px #D9B46A,0 2cqw 6cqw -2cqw rgba(42,31,61,.55)}
+.mc-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px auto 12px;max-width:340px;font-size:13px;color:var(--mute)}
+.mc-meta .count{font-variant-numeric:tabular-nums}
+/* sending: the card glows, rises into a column of light, gold dust lifts with it */
+.send-fx{position:absolute;left:-15%;right:-15%;top:-60%;bottom:0;pointer-events:none;z-index:3}
+.sbeam{position:absolute;left:50%;top:0;width:70%;height:100%;transform:translateX(-50%);background:linear-gradient(0deg,rgba(255,236,190,0),rgba(255,236,190,.5) 55%,rgba(255,250,232,.85));clip-path:polygon(32% 0,68% 0,100% 100%,0 100%);filter:blur(14px);opacity:0;animation:sbeam 1.6s ease both}
+@keyframes sbeam{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+.send-fx i{position:absolute;left:var(--x);bottom:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#FFF8E6,#FFD98A 45%,rgba(255,200,100,0) 70%);opacity:0;animation:rise 1.5s ease-out var(--dl) both}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-240px) scale(1.1)}}
+.mc-wrap.sending .mc-edit{animation:ascend 1.4s cubic-bezier(.5,0,.3,1) both}
+@keyframes ascend{0%{transform:none}30%{transform:scale(1.03);box-shadow:0 0 14cqw rgba(255,214,140,.8);filter:brightness(1.15)}100%{transform:translateY(-55%) scale(.55);opacity:0;filter:brightness(2.4) blur(3px);box-shadow:0 0 22cqw rgba(255,226,160,.95)}}
+.mc-edit.back{animation:backIn .6s ease both}
+@keyframes backIn{from{transform:scale(.92);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+/* card grids (received / sent) */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.cards button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.cards .newdot{position:absolute;top:-6px;right:-6px;z-index:2;background:linear-gradient(135deg,#F6D58E,#D9A74A);color:#2A1F3D;font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px}
+.cards .meta{display:block;margin-top:6px;font-size:12px;color:var(--mute);text-align:center}
+.cards-empty{color:var(--mute);margin:0}
+/* arrival: light from above, the card descends slowly, turns over, glows */
+.ov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow:hidden}
+.ov-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 18%,rgba(62,46,96,.94),rgba(12,8,20,.96) 72%);animation:fadeIn .5s both}
+@keyframes fadeIn{from{opacity:0}}
+.glory{position:absolute;inset:0;pointer-events:none}
+.rays{position:absolute;left:50%;top:30%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(from 0deg,rgba(255,226,160,0) 0deg 7deg,rgba(255,226,160,.15) 9deg 11deg,rgba(255,226,160,0) 13deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 16%,transparent 40%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 16%,transparent 40%);opacity:0;animation:appear 2s ease .2s forwards,spin 80s linear infinite}
+@keyframes appear{to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.beam{position:absolute;left:50%;top:-12%;width:min(130vw,680px);height:88%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(255,244,214,.6),rgba(255,228,170,.16) 58%,transparent);clip-path:polygon(41% 0,59% 0,100% 100%,0 100%);filter:blur(20px);opacity:0;animation:appear 1.6s ease forwards}
+.dust i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#FFF8E6 0,#FFD98A 40%,rgba(255,200,100,0) 70%);opacity:0;animation:dust var(--d) ease-in-out var(--dl) infinite}
+@keyframes dust{0%{opacity:0;transform:translateY(0) scale(.6)}35%{opacity:1}100%{opacity:0;transform:translateY(-16vh) scale(1.1)}}
+.ov-hint{position:relative;margin:0;color:#F3D9A4;font-weight:700;font-size:17px;letter-spacing:.04em;min-height:1.4em;animation:fadeIn 1s ease .3s both}
+.ov-stage{position:relative;width:min(82vw,340px,50vh);aspect-ratio:5/7;container-type:inline-size}
+.halo{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,205,.75),rgba(255,222,150,.22) 40%,transparent 66%);opacity:0;pointer-events:none}
+.ov.reveal .halo{animation:halo 2.2s ease-out both}
+@keyframes halo{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:.35;transform:scale(1.15)}}
+.flip{position:absolute;inset:0;perspective:1600px}
+.ov.arrive .flip{animation:descend 1.3s cubic-bezier(.2,.8,.25,1) .25s both}
+@keyframes descend{from{opacity:0;transform:translateY(-36vh) scale(.82)}to{opacity:1;transform:none}}
+.flip-in{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform 1.15s cubic-bezier(.65,0,.35,1)}
+.ov.flipped .flip-in{transform:none}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:5cqw;overflow:hidden;box-shadow:0 0 7cqw rgba(255,210,130,.3)}
+.face.back{transform:rotateY(180deg);background:radial-gradient(circle at 50% 46%,rgba(255,222,150,.32),transparent 55%),linear-gradient(180deg,#2E2246,#1A1329);display:grid;place-items:center;box-shadow:inset 0 0 0 .5cqw rgba(246,213,142,.55),0 0 7cqw rgba(255,210,130,.3)}
+.face.back svg{width:30%;height:auto;filter:drop-shadow(0 0 4cqw rgba(255,214,140,.8))}
+.ov.reveal .face.front{animation:glow 3.2s ease-in-out .6s infinite}
+@keyframes glow{50%{box-shadow:0 0 14cqw rgba(255,214,140,.55)}}
+.shine{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,244,214,.6) 48%,transparent 66%);transform:translateX(-130%)}
+.ov.reveal .shine{animation:shine 1.6s ease .1s both}
+@keyframes shine{to{transform:translateX(130%)}}
+.ov.arrive .front .mc-text{opacity:0;filter:blur(8px);transform:translateY(2cqw)}
+.ov.reveal .front .mc-text{opacity:1;filter:none;transform:none;transition:opacity 1.2s ease .35s,filter 1.2s ease .35s,transform 1.2s ease .35s}
+.ov.view .flip{animation:zoomIn .5s cubic-bezier(.2,1,.4,1) both}
+@keyframes zoomIn{from{opacity:0;transform:scale(.8);filter:blur(6px)}}
+.ov-actions{position:relative;display:flex;gap:10px;opacity:0;transition:opacity .5s .6s}
+.ov.reveal .ov-actions{opacity:1}
+.ov-actions .btn{min-width:130px}
+.ov-actions .btn.pri{background:linear-gradient(135deg,#F6D58E,#D9A74A);color:#2A1F3D}
+.ov-actions .btn:not(.pri){background:rgba(255,244,214,.12);color:#FFF3DA}
+.ov.closing{transition:opacity .45s ease;opacity:0}
+.ov.closing .flip{transition:transform .45s ease-in;transform:translateY(-12%) scale(.85);animation:none}
+
+.compose{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.mates{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mate{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.mate.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.mate:disabled{opacity:.4;cursor:default}
+.compose .chk{margin:10px 0 12px}
+.sent{margin-top:16px}.sent summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:14px;min-height:40px;display:flex;align-items:center}
+.sent .cards{margin-top:8px}
 </style>
 <div id="netbar" role="status">연결이 잠시 끊겼어요. 다시 연결하는 중…</div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -214,8 +329,8 @@ const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const BASE=location.href.split(/[?#]/)[0];
-const TEAM=[['빨강','#E5484D','#fff'],['파랑','#0B7BE0','#fff'],['노랑','#F5C400','#241B33'],['초록','#2F9E5B','#fff'],['보라','#8A4FD1','#fff'],['주황','#F27A1A','#fff'],['분홍','#E0508F','#fff'],['청록','#0E9C9C','#fff'],['남색','#34459E','#fff'],['연두','#8CC63F','#241B33'],['갈색','#8B5E3C','#fff'],['회색','#5F5B68','#fff']];
-const tc=t=>TEAM[(t-1)%TEAM.length];
+
+const DEMOQ=new URLSearchParams(location.search).has('demo')?'&demo':'';
 const DOTS='<span class="dots" aria-hidden="true"><i style="background:#E5484D"></i><i style="background:#F5C400"></i><i style="background:#0B7BE0"></i></span>';
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
@@ -268,49 +383,22 @@ async function qrImage(text,title,code){
   x.fillStyle='#CFC6E0';x.font='700 34px '+FF;x.fillText(L2,W/2,1300);
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return}catch(e){}
+  const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand('copy');ta.remove();
+  if(!ok)throw new Error('copy failed');
+}
 let toastT;
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3400)}
 function errMsg(e){
   const c=String((e&&e.code)||'');
-  if(c.includes('permission-denied'))return'권한이 없어요. Firestore 규칙과 익명 로그인 설정을 확인해 주세요.';
-  if(c.includes('operation-not-allowed')||c.includes('admin-restricted'))return'Firebase 콘솔에서 익명 로그인을 켜 주세요.';
   if(c.includes('unavailable')||c.includes('network'))return'네트워크 연결이 불안정해요. 잠시 후 다시 시도해 주세요.';
   return(e&&e.message)||'알 수 없는 오류가 났어요.';
 }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('서버 연결 시간이 초과됐어요. 인터넷 연결을 확인해 주세요.')),ms))]);
 const timers={};
 const later=(k,fn,ms)=>{clearTimeout(timers[k]);timers[k]=setTimeout(fn,ms)};
-
-/* ---------- data: Firebase (real) ---------- */
-async function firebaseStore(){
-  const B='https://www.gstatic.com/firebasejs/13.4.0/';
-  const [A,F,U]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]);
-  const fb=A.initializeApp(FIREBASE_CONFIG),db=F.getFirestore(fb),auth=U.getAuth(fb);
-  await auth.authStateReady();
-  if(!auth.currentUser)await U.signInAnonymously(auth);
-  const uid=auth.currentUser.uid;
-  const sRef=c=>F.doc(db,'sessions',c),pCol=c=>F.collection(db,'sessions',c,'people'),pRef=(c,id)=>F.doc(db,'sessions',c,'people',id);
-  const list=q=>q.docs.map(d=>({id:d.id,...d.data()}));
-  return{uid,demo:false,kind:'firebase',checkOwner:true,
-    exists:async c=>(await F.getDoc(sRef(c))).exists(),
-    createSession:(c,d)=>F.setDoc(sRef(c),{...d,owner:uid,createdAt:F.serverTimestamp()}),
-    updateSession:(c,p)=>F.updateDoc(sRef(c),p),
-    watchSession:(c,cb,err)=>F.onSnapshot(sRef(c),d=>cb(d.exists()?d.data():null),err),
-    watchPeople:(c,cb,err)=>F.onSnapshot(pCol(c),q=>cb(list(q)),err),
-    watchTeam:(c,t,cb,err)=>F.onSnapshot(F.query(pCol(c),F.where('team','==',t)),q=>cb(list(q)),err),
-    watchPerson:(c,id,cb,err)=>F.onSnapshot(pRef(c,id),d=>cb(d.exists()?{id:d.id,...d.data()}:null),err),
-    join:(c,name,host)=>F.setDoc(pRef(c,uid),{name,joinedAt:Date.now(),team:null,leader:false,host}),
-    leave:c=>F.deleteDoc(pRef(c,uid)),
-    remove:(c,id)=>F.deleteDoc(pRef(c,id)),
-    async setTeams(c,ups){
-      try{
-        for(let i=0;i<ups.length;i+=400){const b=F.writeBatch(db);ups.slice(i,i+400).forEach(u=>b.update(pRef(c,u.id),{team:u.team,leader:u.leader}));await b.commit()}
-      }catch(e){
-        if(e.code!=='not-found')throw e; /* someone left mid-shuffle: write the rest one by one */
-        await Promise.allSettled(ups.map(u=>F.updateDoc(pRef(c,u.id),{team:u.team,leader:u.leader})));
-      }
-    }};
-}
 
 /* ---------- data: demo (tabs of one browser) ---------- */
 function demoStore(){
@@ -337,8 +425,13 @@ function demoStore(){
     watchPerson:(c,id,cb)=>watch(()=>{const p=S(c)?.people?.[id];return p?{id,...p}:null},cb),
     async join(c,name,host){load();if(!S(c))throw new Error('세션을 찾을 수 없어요.');S(c).people[uid]={name,joinedAt:Date.now(),team:null,leader:false,host};save()},
     async leave(c){load();if(S(c))delete S(c).people[uid];save()},
-    async remove(c,id){load();if(S(c))delete S(c).people[id];save()},
+    async remove(c,id){load();if(S(c)){delete S(c).people[id];if(S(c).answers)delete S(c).answers[id]}save()},
+    watchAnswers:(c,cb)=>watch(()=>S(c)?.answers||{},cb),
+    async sendAnswers(c,ans){load();const s=S(c);if(!s||!s.people[uid])return;(s.answers=s.answers||{})[uid]={ans,at:Date.now()};save()},
     async setTeams(c,ups){load();const s=S(c);if(!s)return;ups.forEach(u=>{const p=s.people[u.id];if(p){p.team=u.team;p.leader=u.leader}});save()},
+    watchRoster:(c,cb)=>watch(()=>{const me=S(c)?.people?.[uid];if(!me||!me.team)return{team:0};return{team:me.team,mates:people(c).filter(p=>p.team===me.team&&p.id!==uid).map(p=>({id:p.id,name:p.name,ok:true}))}},cb),
+    watchInbox:(c,cb)=>watch(()=>(S(c)?.msgs||[]).filter(m=>m.to===uid).map(({to,...m})=>m).sort((a,b)=>b.at-a.at),cb),
+    async sendMsg(c,to,text,anon){load();const s=S(c);if(!s)return;(s.msgs=s.msgs||[]).push({mid:rid(10),to,text,at:Date.now()});save()},
     async addFake(c,names){load();const s=S(c);if(!s)return;names.forEach((n,i)=>{s.people['f'+rid(8)]={name:n,joinedAt:Date.now()+i,team:null,leader:false}});save()}};
 }
 
@@ -358,6 +451,24 @@ async function sealer(code){
     async enc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64(out)},
     async dec(s){const b=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}};
 }
+/* ---------- private boxes: ECDH P-256 + HKDF + AES-GCM ---------- */
+const TE=new TextEncoder(),TD=new TextDecoder(),EC={name:'ECDH',namedCurve:'P-256'};
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function newKP(){const k=await crypto.subtle.generateKey(EC,true,['deriveBits']);return{pub:b64(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey))),priv:await crypto.subtle.exportKey('jwk',k.privateKey)}}
+const keyCache=new Map();
+function pairKey(priv,pub,info){
+  const ck=priv.d+'|'+pub+'|'+info;
+  if(!keyCache.has(ck))keyCache.set(ck,(async()=>{
+    const bits=await crypto.subtle.deriveBits({name:'ECDH',public:await crypto.subtle.importKey('raw',unb64(pub),EC,false,[])},await crypto.subtle.importKey('jwk',priv,EC,false,['deriveBits']),256);
+    const hk=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:TE.encode('sjt1/'+info)},hk,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  })().catch(e=>{keyCache.delete(ck);throw e}));
+  return keyCache.get(ck);
+}
+async function boxEnc(key,o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64(out)}
+async function boxDec(key,s){const b=unb64(s);return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}
+const pkTopic=async pub=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',unb64(pub))).slice(0,12));
+
 async function liveStore(){
   if(!window.crypto||!crypto.subtle)throw new Error('이 브라우저는 보안 연결을 지원하지 않아요. https 주소로 열어 주세요.');
   await loadScript(LIB.mqtt);
@@ -368,23 +479,29 @@ async function liveStore(){
   const sessions={};
   const notify=S=>S.subs.forEach(f=>f());
   const saveMine=S=>LS.set('tsplit-me-'+S.code,JSON.stringify(S.mine));
+  const jget=k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}};
   function session(code){
     if(sessions[code])return sessions[code];
-    const S=sessions[code]={code,state:null,loaded:false,host:false,subs:new Set(),mine:null,cr:null,clients:[],resend:0,pt:0};
-    try{S.mine=JSON.parse(LS.get('tsplit-me-'+code))}catch(e){}
+    const S=sessions[code]={code,state:null,g:null,loaded:false,host:false,subs:new Set(),cr:null,clients:[],resend:0,pt:0,
+      mine:jget('tsplit-me-'+code),kp:jget('tsplit-kp-'+code),myT:null,roster:jget('tsplit-rec-'+code),rosterRaw:null,sKey:null,sCount:-1,sAt:0,ct:0,inbox:jget('tsplit-inbox-'+code)||[],rc:{},answers:{},pendAns:{},ansOut:null,ansSent:null};
     S.ready=(async()=>{
       S.cr=await sealer(code);
+      if(S.kp)S.myT=await pkTopic(S.kp.pub);
       const T=S.cr.topic;
       S.clients=urls.map(u=>{
         const c=mqtt.connect(u,{clientId:'sjt_'+rid(12),clean:true,keepalive:30,reconnectPeriod:3000,connectTimeout:12000,resubscribe:false});
         all.push(c);
-        c.on('connect',()=>{
-          c.subscribe(S.host?[T+'/s',T+'/j']:[T+'/s'],{qos:1},()=>setTimeout(()=>{if(!S.loaded){S.loaded=true;notify(S)}},3000));
-          if(S.host&&S.state)publish(S);
-          if(!S.host&&S.mine&&!S.mine.acked)sendJoin(S);
+        /* retry with growing, randomized gaps (≈2–4s, then up to ~10s) so many phones don't hammer a busy free broker in lockstep */
+        let rp=3000;
+        c.on('reconnect',()=>{rp=Math.min(10000,rp*1.7);c.options.reconnectPeriod=Math.round(rp*(.7+Math.random()*.6));if(c.reconnectTimer){clearInterval(c.reconnectTimer);c.reconnectTimer=null}});
+        c.on('connect',()=>{rp=3000;c.options.reconnectPeriod=2000+Math.round(Math.random()*2000);
+          const topics=S.host?[T+'/j',T+'/a/+']:[T+'/s',...(S.myT?[T+'/r/'+S.myT,T+'/m/'+S.myT+'/+']:[])];
+          c.subscribe(topics,{qos:1},()=>setTimeout(()=>{if(!S.loaded){S.loaded=true;notify(S)}},3000));
+          if(S.host&&S.state){S.rc={};S.sKey=null;publish(S)}
+          if(!S.host&&S.mine){sendJoin(S);S.ansSent=null;pushAnswers(S)}
           net();
         });
-        c.on('message',(t,p)=>receive(S,t.endsWith('/j')?'j':'s',p.toString()));
+        c.on('message',(t,p)=>receive(S,t.slice(T.length),p.toString()));
         ['close','offline','reconnect'].forEach(ev=>c.on(ev,net));
         c.on('error',()=>{});
         return c;
@@ -393,40 +510,102 @@ async function liveStore(){
     })();
     return S;
   }
-  async function receive(S,kind,str){
+  async function receive(S,path,str){
     let m;try{m=await S.cr.dec(str)}catch(e){return}
     if(!m||typeof m!=='object')return;
-    if(kind==='s'){
-      if(!m.people||typeof m.people!=='object')return;
-      if(S.state&&(m.v||0)<=(S.state.v||0)){if(!S.loaded){S.loaded=true;notify(S)}return}
-      S.state=m;S.loaded=true;
-      if(S.host)LS.set('tsplit-host-'+S.code,JSON.stringify(m));
-      else ack(S);
-      notify(S);
-    }else if(S.host&&S.state&&typeof m.id==='string'){
-      const p=S.state.people[m.id];
+    if(path==='/s'){
+      if(S.host||!Array.isArray(m.questions))return;
+      if(S.g&&(m.v||0)<=(S.g.v||0)){if(!S.loaded){S.loaded=true;notify(S)}return}
+      S.g=m;S.loaded=true;notify(S);openRoster(S);pushAnswers(S);
+    }else if(path==='/j'){
+      if(!S.host||!S.state||typeof m.id!=='string')return;
+      const p=S.state.people[m.id],pk=typeof m.pk==='string'&&m.pk.length<200?m.pk:null;
       if(m.t==='join'&&typeof m.name==='string'){
         const nm=m.name.trim().replace(/\s+/g,' ').slice(0,20);if(!nm)return;
-        if(!p){S.state.people[m.id]={name:nm,joinedAt:Date.now(),team:null,leader:false};commit(S)}
-        else if(p.name!==nm){p.name=nm;commit(S)}
-        else publish(S);
+        const n=typeof m.n==='string'?m.n.slice(0,16):null;
+        if(!p){S.state.people[m.id]={name:nm,joinedAt:Date.now(),team:null,leader:false,pk,n};commit(S);if(pk&&S.pendAns[pk])readAnswers(S,S.pendAns[pk]);return}
+        let ch=false;if(p.name!==nm){p.name=nm;ch=true}if(pk&&p.pk!==pk){p.pk=pk;ch=true}if(n&&p.n!==n){p.n=n;ch=true}
+        if(ch)commit(S);else{delete S.rc[m.id];if(!S.rt)S.rt=setTimeout(()=>{S.rt=0;sendRosters(S)},150)}
       }else if(m.t==='leave'&&p){delete S.state.people[m.id];commit(S)}
+    }else if(path.startsWith('/a/')){
+      if(S.host&&typeof m.pk==='string'&&typeof m.c==='string')readAnswers(S,m);
+    }else if(path.startsWith('/r/')){
+      if(S.host||typeof m.c!=='string')return;
+      S.rosterRaw=m.c;openRoster(S);
+    }else if(path.startsWith('/m/')){
+      const mid=path.split('/')[3];
+      if(S.host||!S.kp||!mid||typeof m.e!=='string'||S.inbox.some(x=>x.mid===mid))return;
+      try{
+        const o=await boxDec(await pairKey(S.kp.priv,m.e,'msg'),m.c);
+        if(S.inbox.some(x=>x.mid===mid))return;
+        S.inbox.push({mid,from:typeof o.from==='string'?o.from.slice(0,20):null,text:String(o.text||'').slice(0,500),at:+o.at||Date.now()});
+        LS.set('tsplit-inbox-'+S.code,JSON.stringify(S.inbox));notify(S);
+      }catch(e){}
     }
   }
-  function ack(S){
-    if(!S.mine||!S.state)return;
-    const inside=!!S.state.people[uid];
-    if(inside&&!S.mine.acked){S.mine.acked=true;saveMine(S);stopResend(S)}
-    else if(!inside&&S.mine.acked){S.mine=null;saveMine(S);stopResend(S)}
+  /* answers: each guest seals them for the host's key only */
+  async function readAnswers(S,m){
+    const id=Object.keys(S.state.people).find(k=>S.state.people[k].pk===m.pk);
+    if(!id){S.pendAns[m.pk]=m;return}
+    delete S.pendAns[m.pk];
+    try{
+      const o=await boxDec(await pairKey(S.state.hk.priv,m.pk,'answers'),m.c);
+      if(o.id!==id||!o.ans||typeof o.ans!=='object')return;
+      const ans={};for(const[k,v]of Object.entries(o.ans))if(typeof v==='string')ans[String(k).slice(0,20)]=v.slice(0,2000);
+      if(S.answers[id]&&S.answers[id].at>=o.at)return;
+      S.answers[id]={ans,at:+o.at||Date.now()};saveAns(S);notify(S);
+    }catch(e){}
   }
+  async function pushAnswers(S){
+    if(S.host||!S.kp||!S.myT||!S.g?.hk||!S.mine||!S.ansOut)return;
+    const j=JSON.stringify(S.ansOut);if(S.ansSent===j)return;S.ansSent=j;
+    try{send(S,'/a/'+S.myT,{pk:S.kp.pub,c:await boxEnc(await pairKey(S.kp.priv,S.g.hk,'answers'),{id:uid,ans:S.ansOut,at:Date.now()})},true)}catch(e){S.ansSent=null}
+  }
+  const clearTopic=async(S,t)=>{await S.ready;S.clients.forEach(c=>c.publish(S.cr.topic+t,'',{qos:1,retain:true}))};
+  async function openRoster(S){
+    if(!S.rosterRaw||!S.g?.hk||!S.kp)return;
+    try{const r=await boxDec(await pairKey(S.kp.priv,S.g.hk,'roster'),S.rosterRaw);if(!r||typeof r!=='object')return;S.roster=r;LS.set('tsplit-rec-'+S.code,JSON.stringify(r));ack(S);notify(S)}catch(e){}
+  }
+  /* each guest learns only their own record: in/out, team, leader, teammates */
+  function ack(S){
+    const r=S.roster;
+    if(!S.mine||!r||(r.n||null)!==(S.mine.n||null))return;
+    if(r.in&&!S.mine.acked){S.mine.acked=true;saveMine(S);stopResend(S)}
+    else if(r.out&&S.mine.acked){S.mine=null;saveMine(S);stopResend(S)}
+  }
+  const saveAns=S=>later('hans'+S.code,()=>LS.set('tsplit-hans-'+S.code,JSON.stringify(S.answers)),700);
   async function send(S,topicEnd,obj,retain){
     await S.ready;const payload=await S.cr.enc(obj);
     S.clients.forEach(c=>c.publish(S.cr.topic+topicEnd,payload,{qos:1,retain:!!retain}));
   }
-  const sendJoin=S=>{if(S.mine)send(S,'/j',{t:'join',id:uid,name:S.mine.name})};
+  const sendJoin=S=>{if(S.mine)send(S,'/j',{t:'join',id:uid,name:S.mine.name,pk:S.kp?.pub||null,n:S.mine.n||null})};
   function startResend(S){stopResend(S);sendJoin(S);S.resend=setInterval(()=>sendJoin(S),3000)}
   function stopResend(S){clearInterval(S.resend);S.resend=0}
-  function publish(S){clearTimeout(S.pt);S.pt=setTimeout(()=>{if(S.state)send(S,'/s',S.state,true)},80)}
+  /* what every guest receives: session info and a head count — no names, no member list */
+  function guestState(st){return{v:st.v,title:st.title,questions:cleanQs(st.questions||[]),status:st.status,round:st.round,teams:st.teams,count:Object.keys(st.people).length,hk:st.hk?.pub||null}}
+  /* what each guest alone can open: in/out, their team and teammates (name + key to write to) */
+  function sendRosters(S){if(S.rqp)return S.rq;S.rqp=true;S.rq=(S.rq||Promise.resolve()).then(()=>{S.rqp=false;return rosterPass(S)}).catch(()=>{});return S.rq}
+  async function rosterPass(S){
+    const st=S.state;if(!st?.hk)return;const byTeam={};
+    for(const[id,p]of Object.entries(st.people))if(p.team)(byTeam[p.team]=byTeam[p.team]||[]).push({id,name:p.name,pk:p.pk||null});
+    const seal=async(pk,r)=>send(S,'/r/'+await pkTopic(pk),{c:await boxEnc(await pairKey(st.hk.priv,pk,'roster'),r)},true);
+    for(const[id,p]of Object.entries(st.people)){
+      if(!p.pk)continue;
+      const r={in:1,n:p.n||null,team:p.team||0,leader:p.leader?1:0,round:st.round||0,mates:p.team?byTeam[p.team].filter(x=>x.id!==id):[]},j=JSON.stringify(r);
+      if(S.rc[id]?.j===j)continue;S.rc[id]={j,pk:p.pk,n:p.n||null};
+      try{await seal(p.pk,r)}catch(e){delete S.rc[id]}
+    }
+    for(const[id,x]of Object.entries(S.rc))if(!st.people[id]){delete S.rc[id];try{await seal(x.pk,{out:1,n:x.n})}catch(e){}}
+  }
+  /* the shared message only goes out when session info changes; head-count-only changes at most every 3s */
+  function publish(S){clearTimeout(S.pt);S.pt=setTimeout(async()=>{
+    if(!S.state)return;
+    if(!S.state.hk){S.state.hk=await newKP();LS.set('tsplit-host-'+S.code,JSON.stringify(S.state))}
+    const gs=guestState(S.state),key=JSON.stringify({...gs,v:0,count:0});
+    if(key!==S.sKey||(gs.count!==S.sCount&&Date.now()-S.sAt>=3000)){clearTimeout(S.ct);S.sKey=key;S.sCount=gs.count;S.sAt=Date.now();send(S,'/s',gs,true)}
+    else if(gs.count!==S.sCount){clearTimeout(S.ct);S.ct=setTimeout(()=>publish(S),3000-(Date.now()-S.sAt))}
+    sendRosters(S);
+  },80)}
   function commit(S){S.state.v=(S.state.v||0)+1;LS.set('tsplit-host-'+S.code,JSON.stringify(S.state));notify(S);publish(S)}
   function watch(code,get,cb){
     const S=session(code);let last;
@@ -437,17 +616,32 @@ async function liveStore(){
   const host=c=>{const S=session(c);if(!S.state)throw new Error('세션 정보를 아직 받지 못했어요.');return S};
   return{uid,demo:false,kind:'live',
     onStatus(f){statusFns.add(f);f(all.some(c=>c.connected))},
-    role(code,r){const S=session(code);if(r==='host'&&!S.host){S.host=true;try{const v=JSON.parse(LS.get('tsplit-host-'+code));if(v&&v.people){S.state=v;S.loaded=true}}catch(e){}}},
+    role(code,r){const S=session(code);if(r==='host'&&!S.host){S.host=true;S.answers=jget('tsplit-hans-'+code)||{};const v=jget('tsplit-host-'+code);if(v&&v.people){S.state=v;S.loaded=true}}},
     exists:async()=>false,
-    async createSession(c,d){const S=session(c);S.host=true;S.state={...d,owner:uid,people:{},v:0};S.loaded=true;commit(S)},
+    async createSession(c,d){const S=session(c);S.host=true;S.state={...d,owner:uid,people:{},v:0,hk:await newKP()};S.loaded=true;commit(S)},
     async updateSession(c,p){const k=Object.keys(p);if(k.length===1&&k[0]==='count')return;const S=host(c);Object.assign(S.state,p);commit(S)},
-    watchSession:(c,cb)=>watch(c,S=>{if(!S.state)return null;const{people:ps,...r}=S.state;return{...r,count:Object.keys(ps).length}},cb),
-    watchPeople:(c,cb)=>watch(c,people,cb),
-    watchTeam:(c,t,cb)=>watch(c,S=>people(S).filter(p=>p.team===t),cb),
-    watchPerson:(c,id,cb)=>watch(c,S=>{if(id===uid&&S.left)return null;const p=S.state?.people?.[id];if(p)return{id,...p};if(id===uid&&S.mine&&!S.mine.acked)return{id,name:S.mine.name,team:null,leader:false,pending:true};return null},cb),
-    async join(c,name){const S=session(c);S.left=false;S.mine={name,acked:false};saveMine(S);notify(S);startResend(S)},
-    async leave(c){const S=session(c);S.left=true;S.mine=null;saveMine(S);stopResend(S);notify(S);await send(S,'/j',{t:'leave',id:uid})},
-    async remove(c,id){const S=host(c);delete S.state.people[id];commit(S)},
+    watchSession:(c,cb)=>watch(c,S=>{if(S.host){if(!S.state)return null;const{people:ps,hk,...r}=S.state;return{...r,count:Object.keys(ps).length}}if(!S.g)return null;const{hk,...r}=S.g;return{...r,count:r.count||0}},cb),
+    watchPeople:(c,cb)=>watch(c,S=>people(S).map(({pk,...p})=>p),cb),
+    watchPerson:(c,id,cb)=>watch(c,S=>{if(id===uid&&S.left)return null;if(S.host){const p=S.state?.people?.[id];return p?{id,name:p.name,team:p.team,leader:p.leader}:null}if(id!==uid||!S.mine)return null;const r=S.roster;if(S.mine.acked&&r&&r.in&&(r.n||null)===(S.mine.n||null))return{id,name:S.mine.name,team:r.team||null,leader:!!r.leader};return{id,name:S.mine.name,team:null,leader:false,pending:!S.mine.acked}},cb),
+    watchRoster:(c,cb)=>watch(c,S=>{const r=S.roster;if(!S.mine||!r||!r.in||!r.team||(r.n||null)!==(S.mine.n||null))return{team:0};return{team:r.team,mates:(r.mates||[]).map(x=>({id:x.id,name:x.name,ok:!!x.pk}))}},cb),
+    watchInbox:(c,cb)=>watch(c,S=>S.inbox.slice().sort((a,b)=>b.at-a.at),cb),
+    watchAnswers:(c,cb)=>watch(c,S=>S.answers,cb),
+    async sendAnswers(c,ans){const S=session(c);S.ansOut=ans;pushAnswers(S)},
+    async sendMsg(c,to,text,anon){
+      const S=session(c),mate=S.roster?.mates?.find(x=>x.id===to);
+      if(!mate||!mate.pk)throw new Error('받는 사람 정보를 찾지 못했어요. 잠시 후 다시 해 주세요.');
+      const eph=await newKP();
+      await send(S,'/m/'+await pkTopic(mate.pk)+'/'+rid(12),{e:eph.pub,c:await boxEnc(await pairKey(eph.priv,mate.pk,'msg'),{text,at:Date.now()})},true);
+    },
+    async join(c,name){
+      const S=session(c);S.left=false;
+      if(!S.kp){S.kp=await newKP();LS.set('tsplit-kp-'+c,JSON.stringify(S.kp))}
+      const myT=await pkTopic(S.kp.pub);
+      if(S.myT!==myT){S.myT=myT;await S.ready;const T=S.cr.topic;S.clients.forEach(cl=>{if(cl.connected)cl.subscribe([T+'/r/'+myT,T+'/m/'+myT+'/+'],{qos:1})})}
+      S.mine={name,acked:false,n:rid(10)};saveMine(S);notify(S);startResend(S);
+    },
+    async leave(c){const S=session(c);S.left=true;S.mine=null;saveMine(S);stopResend(S);notify(S);if(S.myT){clearTopic(S,'/a/'+S.myT);S.ansSent=null}await send(S,'/j',{t:'leave',id:uid})},
+    async remove(c,id){const S=host(c),pk=S.state.people[id]?.pk;delete S.state.people[id];if(S.answers[id]){delete S.answers[id];LS.set('tsplit-hans-'+c,JSON.stringify(S.answers))}if(pk)clearTopic(S,'/a/'+await pkTopic(pk));commit(S)},
     async setTeams(c,ups){const S=host(c);ups.forEach(u=>{const p=S.state.people[u.id];if(p){p.team=u.team;p.leader=u.leader}});commit(S)}};
 }
 function setNet(on){
@@ -456,6 +650,27 @@ function setNet(on){
   if(on)apply();else timers.net=setTimeout(apply,2500);
 }
 
+/* ---------- question editor (start screen + host panel) ---------- */
+const DEFAULT_QS=[
+  ['요즘 내 마음을 가장 많이 차지하고 있는 것은 무엇인가요?','기쁨, 걱정, 고민… 무엇이든 괜찮아요.'],
+  ['최근에 감사했던 순간을 하나 나눠 주세요.','그때 어떤 마음이 들었는지도 함께 적어 보세요.'],
+  ['함께 기도하거나 응원받고 싶은 것이 있나요?','작은 것이라도 괜찮아요.']];
+function qEditor(box,list,onChange){
+  const draw=()=>{box.innerHTML=`<div class="qed">${list.map((q,i)=>`<div class="qrow"><span class="qn">${i+1}</span><div class="qf">
+      <textarea rows="2" maxlength="200" data-i="${i}" data-k="text" aria-label="질문 ${i+1}" placeholder="질문을 적어 주세요">${esc(q.text)}</textarea>
+      <textarea rows="1" maxlength="300" class="qnote-in" data-i="${i}" data-k="note" aria-label="질문 ${i+1} 부가 설명" placeholder="부가 설명 (선택) · 예: 구체적인 순간을 떠올려 보세요">${esc(q.note||'')}</textarea></div>
+      <button type="button" class="x" data-del="${i}" aria-label="질문 ${i+1} 지우기">×</button></div>`).join('')}<button type="button" class="btn sm ghost qadd" data-add>+ 질문 추가</button></div>`};
+  box.oninput=e=>{const t=e.target.closest('textarea[data-i]');if(!t)return;list[+t.dataset.i][t.dataset.k]=t.value;onChange(list)};
+  box.onclick=e=>{
+    const d=e.target.closest('[data-del]'),a=e.target.closest('[data-add]');
+    if(d){list.splice(+d.dataset.del,1);draw();onChange(list)}
+    else if(a){if(list.length>=15){toast('질문은 15개까지 만들 수 있어요');return}list.push({id:rid(6),text:'',note:''});draw();onChange(list);const ts=box.querySelectorAll('textarea[data-k=text]');ts[ts.length-1].focus()}
+  };
+  draw();
+  return{set(l){list=l;draw()},get:()=>list};
+}
+const cleanQs=l=>l.map(q=>{const o={id:q.id,text:String(q.text||'').trim()},n=String(q.note||'').trim();if(n)o.note=n;return o}).filter(q=>q.text);
+
 /* ---------- start screen ---------- */
 function startView(store){
   const last=(LS.get('tsplit-last')||'').replace(/[^A-Z0-9]/g,'');
@@ -463,28 +678,31 @@ function startView(store){
   <div class="brand">${DOTS}심정공유 팀 나누기</div>
   ${store.demo?'<div class="dnote">체험 모드예요. 파일로 열어서 같은 브라우저의 탭끼리만 연결돼요. 실제 모임에서는 https 주소로 열어 주세요.</div>':''}
   <section class="card">
-    <div class="tickets" aria-hidden="true">${[1,2,3,4,5,6].map((t,i)=>`<span style="--tc:${tc(t)[1]};--tk:${tc(t)[2]};--r:${i%2?3:-4}deg">${t}</span>`).join('')}</div>
+    <div class="tickets" aria-hidden="true">${[1,2,3,4,5,6].map((t,i)=>`<span style="--r:${i%2?3:-4}deg">${t}</span>`).join('')}</div>
     <h1>QR 하나로<br>팀을 나눠요</h1>
-    <p class="muted">참여자가 QR을 찍고 이름을 넣으면, 원하는 인원수대로 팀을 나눠 각자 휴대폰에 팀 번호와 색을 보여 줘요.</p>
+    <p class="muted">참여자가 QR을 찍으면 심정공유 질문에 차례대로 답을 적고, 진행자가 팀을 나누면 각자 휴대폰 맨 위에 자기 팀 번호만 나타나요.</p>
     <label class="lbl" for="st-title">모임 이름</label>
     <input type="text" id="st-title" value="심정공유" maxlength="30">
+    <div class="lbl" style="margin-top:18px">심정공유 질문 <span class="opt">참가자가 차례대로 답을 적어요 · 나중에도 고칠 수 있어요</span></div>
+    <div id="st-qs"></div>
     <button class="btn pri huge block" id="st-new">진행자로 시작하기</button>
-    ${last?`<a class="btn block" href="?s=${last}&host=1">진행하던 세션 이어서 하기 · ${last}</a>`:''}
+    ${last?`<a class="btn block" href="?s=${last}&host=1${DEMOQ}">진행하던 세션 이어서 하기 · ${last}</a>`:''}
   </section>
   <section class="card">
     <h2>참가자이신가요?</h2>
     <p class="muted">진행자 화면의 QR을 찍거나, 참가 코드를 입력하세요.</p>
     <form class="row" id="st-form"><input type="text" id="st-code" maxlength="8" placeholder="참가 코드" autocomplete="off" autocapitalize="characters" aria-label="참가 코드"><button class="btn">참여</button></form>
   </section></main>`;
-  $('#st-form').onsubmit=e=>{e.preventDefault();const c=$('#st-code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href='?s='+c;else $('#st-code').focus()};
+  const qed=qEditor($('#st-qs'),DEFAULT_QS.map(([text,note])=>({id:rid(6),text,note})),()=>{});
+  $('#st-form').onsubmit=e=>{e.preventDefault();const c=$('#st-code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href='?s='+c+DEMOQ;else $('#st-code').focus()};
   $('#st-new').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;b.textContent='세션을 만드는 중…';
     try{
       let code=null;
       for(let i=0;i<6&&!code;i++){const c=rid(6);if(!(await store.exists(c)))code=c}
       if(!code)throw new Error('참가 코드를 만들지 못했어요. 다시 시도해 주세요.');
-      await store.createSession(code,{title:$('#st-title').value.trim()||'심정공유',topic:'',teamSize:4,mode:'max',leaders:true,autoLate:true,status:'waiting',round:0,teams:0,count:0});
-      LS.set('tsplit-last',code);location.href=`?s=${code}&host=1`;
+      await store.createSession(code,{title:$('#st-title').value.trim()||'심정공유',questions:cleanQs(qed.get()),teamSize:4,mode:'max',leaders:true,autoLate:true,status:'waiting',round:0,teams:0,count:0});
+      LS.set('tsplit-last',code);location.href=`?s=${code}&host=1${DEMOQ}`;
     }catch(err){toast(errMsg(err));b.disabled=false;b.textContent='진행자로 시작하기'}
   };
 }
@@ -502,15 +720,15 @@ function hostView(store,code){
   app.innerHTML='<div class="center muted">세션을 불러오는 중…</div>';
   const stop=(h)=>{app.innerHTML=`<div class="center"><div style="max-width:440px">${h}</div></div>`};
   store.watchSession(code,s=>{
-    if(!s){if(!H.built)stop(`<h2>세션을 찾을 수 없어요</h2><p class="muted">코드 ${esc(code)}에 해당하는 세션이 없어요.</p><a class="btn pri" href="${esc(BASE)}">처음 화면으로</a>`);return}
+    if(!s){if(!H.built)stop(`<h2>세션을 찾을 수 없어요</h2><p class="muted">${store.kind==='live'?'진행자 화면은 세션을 만든 브라우저에서만 열 수 있어요. 이 브라우저에서 새 세션을 만들어 주세요.':`코드 ${esc(code)}에 해당하는 세션이 없어요.`}</p><a class="btn pri" href="${esc(BASE)}">처음 화면으로</a>`);return}
     H.s=s;
-    if(store.checkOwner&&s.owner!==store.uid){stop(`<h2>진행자 기기가 아니에요</h2><p class="muted">진행자 화면은 세션을 만든 브라우저에서만 열 수 있어요. 참가자로 들어가거나 새 세션을 만들어 주세요.</p><p><a class="btn pri" href="?s=${esc(code)}">참가자로 열기</a> <a class="btn" href="${esc(BASE)}">새 세션 만들기</a></p>`);return}
+    if(false){stop(`<h2>진행자 기기가 아니에요</h2><p class="muted">진행자 화면은 세션을 만든 브라우저에서만 열 수 있어요. 참가자로 들어가거나 새 세션을 만들어 주세요.</p><p><a class="btn pri" href="?s=${esc(code)}">참가자로 열기</a> <a class="btn" href="${esc(BASE)}">새 세션 만들기</a></p>`);return}
     if(!H.built){build();wake()}
     sync();autoLate();
   },e=>toast(errMsg(e)));
   store.watchPeople(code,ps=>{
     H.people=ps.sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));
-    if(H.built)sync();
+    if(H.built){sync();ansCount();reAns()}
     if(store.kind!=='live')later('count',()=>{if(H.s&&H.s.count!==H.people.length)store.updateSession(code,{count:H.people.length}).catch(()=>{})},2000);
     autoLate();
   },e=>toast(errMsg(e)));
@@ -544,6 +762,39 @@ function hostView(store,code){
     const url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),5000);toast('QR 이미지를 저장했어요. 단톡방이나 문자로 보내 보세요.');
+  }
+  /* ---- answers (host only): by person or by question ---- */
+  H.answers={};H.amode='person';H.aOpen=new Set();H.aq='';
+  store.watchAnswers?.(code,a=>{H.answers=a||{};if(H.built){ansCount();reAns()}},e=>toast(errMsg(e)));
+  /* live updates redraw the open answers window at most about once a second */
+  function reAns(){if(H.art||$('#h-amodal').hidden)return;H.art=setTimeout(()=>{H.art=0;if(!$('#h-amodal').hidden)renderAnswers()},900)}
+  const filled=a=>Object.values(a?.ans||{}).filter(v=>String(v||'').trim()).length;
+  function ansCount(){const n=H.people.filter(p=>filled(H.answers[p.id])).length;const el=$('#h-anscount');if(el)el.textContent=n?`${n}명 작성`:'아직 없음'}
+  function ansQs(){return cleanQs(H.s.questions||[])}
+  function renderAnswers(){
+    const qs=ansQs(),q=H.aq.trim().toLowerCase(),list=$('#am-list');
+    const ps=H.people.slice().sort((a,b)=>((a.team||999)-(b.team||999))||((a.joinedAt||0)-(b.joinedAt||0)));
+    const val=(p,qq)=>String(H.answers[p.id]?.ans?.[qq.id]||'').trim();
+    const hit=p=>!q||p.name.toLowerCase().includes(q)||qs.some(qq=>val(p,qq).toLowerCase().includes(q));
+    const tag=p=>p.team?`<span class="tdot">${p.team}</span>`:'';
+    $('#am-sum').textContent=`${ps.filter(p=>filled(H.answers[p.id])).length} / ${ps.length}명 작성`;
+    document.querySelectorAll('#h-amodal [data-act=amode]').forEach(b=>b.setAttribute('aria-checked',b.dataset.m===H.amode));
+    if(!qs.length){list.innerHTML='<p class="muted">질문이 없어요.</p>';return}
+    if(H.amode==='person'){
+      const rows=ps.filter(hit);
+      list.innerHTML=rows.length?rows.map(p=>{const n=qs.filter(qq=>val(p,qq)).length,at=H.answers[p.id]?.at;
+        return`<details class="ap" data-id="${esc(p.id)}"${H.aOpen.has(p.id)?' open':''}><summary>${tag(p)}<b>${esc(p.name)}</b><span class="muted">답 ${n}/${qs.length}${at&&n?' · '+esc(new Date(at).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})):''}</span></summary>
+          <ol class="aq">${qs.map(qq=>`<li><div class="q">${esc(qq.text)}</div><p class="a${val(p,qq)?'':' none'}">${esc(val(p,qq)||'아직 적지 않았어요')}</p></li>`).join('')}</ol></details>`}).join('')
+        :'<p class="muted">찾는 사람이 없어요.</p>';
+    }else{
+      list.innerHTML=qs.map((qq,i)=>{const rows=ps.filter(p=>val(p,qq)&&hit(p));
+        return`<section class="aqs"><h3>${i+1}. ${esc(qq.text)}</h3>${rows.length?`<ul>${rows.map(p=>`<li><div class="who">${tag(p)}<b>${esc(p.name)}</b></div><p>${esc(val(p,qq))}</p></li>`).join('')}</ul>`:'<p class="muted">아직 답이 없어요.</p>'}</section>`}).join('');
+    }
+  }
+  function answersAll(){
+    const qs=ansQs(),d=new Date();
+    return`${H.s.title||'심정공유'} · 참여자 답변 (${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일)\n\n`+H.people.filter(p=>filled(H.answers[p.id])).sort((a,b)=>((a.team||999)-(b.team||999))).map(p=>
+      `■ ${p.name}${p.team?` (${p.team}팀)`:''}\n`+qs.map((qq,i)=>`${i+1}. ${qq.text}\n${String(H.answers[p.id]?.ans?.[qq.id]||'').trim()||'-'}`).join('\n\n')).join('\n\n\n');
   }
   /* late arrivals go to the smallest team */
   function autoLate(force){
@@ -582,22 +833,36 @@ function hostView(store,code){
           <label class="chk"><input type="checkbox" id="h-late"><span>늦게 온 사람은 인원이 적은 팀에 자동 배정</span></label>
         </div>
         <div>
-          <label class="lbl" for="h-topic">나눔 주제 <span class="opt">선택 · 참가자 화면에도 보여요</span></label>
-          <textarea id="h-topic" rows="2" maxlength="200" placeholder="예: 이번 주에 가장 감사했던 순간"></textarea>
+          <div class="lbl">심정공유 질문 <span class="opt">고치면 참가자 화면에 바로 반영돼요</span></div>
+          <div id="h-qs"></div>
         </div>
         <div class="acts" id="h-acts"></div>
+        <button class="btn block" data-act="answers">참여자 답변 보기 <span class="opt" id="h-anscount"></span></button>
         <div class="plist">
           <div class="lbl"><span>참여자 <b id="h-count">0</b>명</span>${store.demo?'<button class="btn sm" data-act="fake">가상 참가자 8명 추가</button>':''}</div>
           <ul id="h-list"></ul>
         </div>
       </aside>
-    </div></div>`;
-    const ti=$('#h-title'),tp=$('#h-topic');
+    </div>
+    <div class="amodal" id="h-amodal" role="dialog" aria-modal="true" aria-label="참여자 답변" hidden><div class="amodal-in">
+      <header class="amhead"><h2>참여자 답변</h2><span class="muted" id="am-sum"></span><span class="sp"></span>
+        <div class="seg am-seg" role="radiogroup" aria-label="보기 방식"><button role="radio" data-act="amode" data-m="person">사람별</button><button role="radio" data-act="amode" data-m="question">질문별</button></div>
+        <input type="search" id="am-q" placeholder="이름이나 내용으로 찾기" aria-label="답변 찾기">
+        <button class="btn sm ghost" data-act="acopy">전체 복사</button><button class="btn sm pri" data-act="aclose">닫기</button></header>
+      <p class="hint am-warn">진행자에게만 보이는 화면이에요. 프로젝터에 띄우지 않도록 주의해 주세요.</p>
+      <div id="am-list"></div>
+    </div></div></div>`;
+    $('#am-q').oninput=e=>{H.aq=e.target.value;renderAnswers()};
+    $('#h-amodal').addEventListener('toggle',e=>{const d=e.target.closest?.('details.ap');if(d){d.open?H.aOpen.add(d.dataset.id):H.aOpen.delete(d.dataset.id)}},true);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#h-amodal').hidden)$('#h-amodal').hidden=true});
+    ansCount();
+    const ti=$('#h-title');
     ti.oninput=()=>later('title',()=>set({title:ti.value.trim()||'심정공유'}),600);
-    tp.oninput=()=>later('topic',()=>set({topic:tp.value.trim()}),600);
+    H.qjson=JSON.stringify(H.s.questions||[]);
+    H.qed=qEditor($('#h-qs'),(H.s.questions||[]).map(q=>({...q})),l=>later('qs',()=>{const v=l.map(q=>({id:q.id,text:q.text,note:q.note||''}));H.qjson=JSON.stringify(v);set({questions:v})},600));
     $('#h-lead').onchange=e=>set({leaders:e.target.checked});
     $('#h-late').onchange=e=>set({autoLate:e.target.checked});
-    document.addEventListener('fullscreenchange',()=>{$('#h-full').textContent=document.fullscreenElement?'전체화면 끄기':'전체화면'});
+    document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;$('#h-full').textContent=f?'전체화면 끄기':'전체화면';$('.host').classList.toggle('present',f)});
     app.onclick=e=>{
       const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
       const a=b.dataset.act,s=H.s;
@@ -605,13 +870,18 @@ function hostView(store,code){
       else if(a==='mode')set({mode:b.dataset.mode});
       else if(a==='split')split();
       else if(a==='view'){H.view=H.view==='qr'?'teams':'qr';sync()}
+      else if(a==='names'){H.names=!H.names;sync()}
+      else if(a==='answers'){$('#h-amodal').hidden=false;renderAnswers();$('#am-q').focus({preventScroll:true})}
+      else if(a==='aclose')$('#h-amodal').hidden=true;
+      else if(a==='amode'){H.amode=b.dataset.m;renderAnswers()}
+      else if(a==='acopy')copyText(answersAll()).then(()=>toast('참여자 답변을 모두 복사했어요'),()=>toast('복사하지 못했어요'));
       else if(a==='reset'){if(arm('reset'))reset()}
       else if(a==='rm'){if(arm('rm:'+b.dataset.id))store.remove(code,b.dataset.id).catch(e=>toast(errMsg(e)))}
       else if(a==='late')autoLate(true);
       else if(a==='saveqr'||a==='shareqr')qrOut(a==='shareqr');
       else if(a==='copy')navigator.clipboard.writeText(joinUrl).then(()=>toast('참여 링크를 복사했어요'),()=>toast(joinUrl));
       else if(a==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('이 브라우저에서는 전체화면을 쓸 수 없어요'))}
-      else if(a==='fake'){const used=new Set(H.people.map(p=>p.name));const pool=['김하늘','이소망','박은혜','최다윗','정사랑','강믿음','조한결','윤가온','장예찬','임온유','한빛나','오새봄','서다온','신하람','권이레','황보람','안나래','송찬미','전루아','홍다솜','문시온','배은총','유하진','남궁별'].filter(n=>!used.has(n));store.addFake(code,shuffle(pool).slice(0,8))}
+      else if(a==='fake'){const used=new Set(H.people.map(p=>p.name));const pool=['김하늘','이소망','박은혜','최다윗','정사랑','강믿음','조한결','윤가온','장예찬','임온유','한빛나','오새봄','서다온','신하람','권이레','황보람','안나래','송찬미','전루아','홍다솜','문시온','배은총','유하진','남궁별'].filter(n=>!used.has(n));const add=shuffle(pool).slice(0,8);for(let i=H.people.length+1;add.length<8;i++)if(!used.has('참가자 '+i))add.push('참가자 '+i);store.addFake(code,add)}
     };
   }
 
@@ -619,9 +889,9 @@ function hostView(store,code){
     const s=H.s,n=H.people.length,sz=s.teamSize;
     document.title=`${s.title||'심정공유'} · 진행`;
     const ti=$('#h-title');if(document.activeElement!==ti)ti.value=s.title||'';
-    const tp=$('#h-topic');if(document.activeElement!==tp)tp.value=s.topic||'';
+    if(!$('#h-qs').contains(document.activeElement)){const j=JSON.stringify(s.questions||[]);if(j!==H.qjson){H.qjson=j;H.qed.set((s.questions||[]).map(q=>({...q})))}}
     $('#h-size').innerHTML=`${sz}<small>명</small>`;
-    app.querySelectorAll('.seg button').forEach(b=>{b.setAttribute('aria-checked',b.dataset.mode===s.mode);b.textContent=(b.dataset.mode==='max'?'최대 ':'최소 ')+sz+'명'});
+    app.querySelectorAll('.seg button[data-act=mode]').forEach(b=>{b.setAttribute('aria-checked',b.dataset.mode===s.mode);b.textContent=(b.dataset.mode==='max'?'최대 ':'최소 ')+sz+'명'});
     $('#h-hint').textContent=s.mode==='min'?`팀당 ${sz}명 이상이 되게 나눠요. 남는 사람은 다른 팀에 한 명씩 더해요.`:`팀당 ${sz}명을 넘지 않게 나눠요. 남는 사람이 있으면 팀을 하나 더 만들어요.`;
     const [p1,p2]=planText(n,sz,s.mode);$('#h-preview').innerHTML=`${p1}<small>${p2}</small>`;
     $('#h-lead').checked=!!s.leaders;$('#h-late').checked=!!s.autoLate;
@@ -630,11 +900,11 @@ function hostView(store,code){
       ?`<button class="btn pri huge block" data-act="split" ${dis}>${H.busy?'나누는 중…':'팀 나누기'+(n?` · ${n}명`:'')}</button>`
       :`<button class="btn pri huge block" data-act="split" ${dis}>${H.busy?'섞는 중…':'다시 섞기'}</button>
         <div class="two"><button class="btn" data-act="view">${H.view==='qr'?'팀 보기':'QR 다시 보기'}</button><button class="btn ghost${H.arm==='reset'?' warn':''}" data-act="reset">${H.arm==='reset'?'한 번 더 누르면 해제':'팀 해제'}</button></div>
-        <p class="hint">설정을 바꾸면 ‘다시 섞기’ 할 때 적용돼요.</p>`;
+        <p class="hint">설정을 바꾸면 ‘다시 섞기’ 할 때 적용돼요. 전체화면으로 띄우면 이 관리 패널은 숨겨져요.</p>`;
     $('#h-count').textContent=n;
     $('#h-list').innerHTML=n?H.people.slice().reverse().map(p=>{
-      const on=H.arm==='rm:'+p.id,c=p.team?tc(p.team):null;
-      return`<li>${c?`<span class="tdot" style="background:${c[1]};color:${c[2]}">${p.team}</span>`:'<span class="tdot none"></span>'}<span class="nm">${esc(p.name)}</span><button class="x${on?' arm':''}" data-act="rm" data-id="${esc(p.id)}" aria-label="${esc(p.name)} 제외">${on?'제외':'×'}</button></li>`}).join('')
+      const on=H.arm==='rm:'+p.id;
+      return`<li>${p.team?`<span class="tdot">${p.team}</span>`:'<span class="tdot none"></span>'}<span class="nm">${esc(p.name)}</span><button class="x${on?' arm':''}" data-act="rm" data-id="${esc(p.id)}" aria-label="${esc(p.name)} 제외">${on?'제외':'×'}</button></li>`}).join('')
       :'<li class="empty">아직 아무도 들어오지 않았어요. QR을 화면에 띄워 주세요.</li>';
     const html=stageHTML();
     $('#h-stage').classList.toggle('top',s.status==='assigned'&&H.view!=='qr');
@@ -657,53 +927,56 @@ function hostView(store,code){
     }
     const T=Math.max(s.teams||0,...ps.map(p=>p.team||0)),groups=Array.from({length:T},()=>[]),un=[];
     ps.forEach(p=>p.team?groups[p.team-1].push(p):un.push(p));
-    return`<div class="bhead"><div><h2>${groups.filter(g=>g.length).length}개 팀으로 나뉘었어요</h2><p class="muted">같은 색 화면을 든 사람끼리 모여 주세요</p></div>
-      ${s.topic?`<div class="topicbox"><div class="lbl">나눔 주제</div><b>${esc(s.topic)}</b></div>`:''}</div>
-      <div class="board">${groups.map((g,i)=>{if(!g.length)return'';const[nm,bg,fg]=tc(i+1);
-        return`<article class="tcard" style="--tc:${bg};--tk:${fg}"><div class="th"><span class="tn">${i+1}</span><span class="tl">팀 · ${nm}</span><span class="tc">${g.length}명</span></div>
-        <ul>${g.slice().sort(byLead).map(p=>`<li>${esc(p.name)}${p.leader?'<span class="badge">진행</span>':''}</li>`).join('')}</ul></article>`}).join('')}</div>
+    const shownT=groups.map((g,i)=>[i+1,g]).filter(([,g])=>g.length);
+    return`<div class="bhead"><div><h2>${shownT.length}개 팀으로 나뉘었어요</h2><p class="muted">휴대폰 맨 위에 나온 팀 번호끼리 모여 주세요</p></div>
+      <button class="btn sm ghost" data-act="names">${H.names?'명단 숨기기':'진행자용 명단 보기'}</button></div>
+      ${H.names?`<div class="board${shownT.length>12?' dense':''}">${shownT.map(([t,g])=>`<article class="tcard"><div class="th"><span class="tn">${t}</span><span class="tl">팀</span><span class="tc">${g.length}명</span></div>
+        <ul>${g.slice().sort(byLead).map(p=>`<li>${esc(p.name)}${p.leader?'<span class="badge">진행</span>':''}</li>`).join('')}</ul></article>`).join('')}</div>`
+      :`<div class="tiles">${shownT.map(([t,g])=>`<div class="tile"><b>${t}</b><span>${g.length}명</span></div>`).join('')}</div>`}
       ${un.length?`<div class="pending"><b>배정 대기 ${un.length}명</b><span class="muted">${un.map(p=>esc(p.name)).join(', ')}</span><button class="btn sm" data-act="late">인원이 적은 팀에 배정</button></div>`:''}`;
   }
 }
 
 /* ---------- participant ---------- */
 function guestView(store,code){
-  const G={s:undefined,me:undefined,mates:[],teamOf:null,unsubTeam:null,removed:false,selfLeft:false,leaveArm:false,revealKey:null,view:'',joinKey:'',wake:null};
   store.role?.(code,'guest');
-  const meta=$('meta[name=theme-color]'),metaDefault=meta.content;
+  let ans={};try{ans=JSON.parse(LS.get('tsplit-ans-'+code))||{}}catch(e){}
+  let sent=[];try{sent=JSON.parse(LS.get('tsplit-sent-'+code))||[]}catch(e){}
+  const G={s:undefined,me:undefined,removed:false,selfLeft:false,leaveArm:false,teamKey:null,view:'',joinKey:'',qaKey:'',wake:null,step:+(LS.get('tsplit-step-'+code)||0)||0,ans,
+    tab:'qa',roster:null,rosterKey:'',to:null,inbox:null,sent,seenAt:+(LS.get('tsplit-seenat-'+code)||0)||0};
   app.innerHTML='<div class="center muted">연결하는 중…</div>';
   const loadT=setTimeout(()=>{if(G.s===undefined||G.me===undefined)app.innerHTML='<div class="center"><div><h2>연결이 늦어지고 있어요</h2><p class="muted">인터넷 연결을 확인한 뒤 새로고침해 주세요.</p><button class="btn pri" data-g="reload">새로고침</button></div></div>'},12000);
   store.watchSession(code,s=>{G.s=s;draw()},e=>toast(errMsg(e)));
   store.watchPerson(code,store.uid,p=>{
     if(G.me&&!p&&!G.selfLeft)G.removed=true;
-    if(p){G.removed=false;G.selfLeft=false;G.leaveArm=false}
-    G.me=p;
-    const t=p&&p.team!=null?p.team:null;
-    if(t!==G.teamOf){
-      if(G.unsubTeam)G.unsubTeam();
-      G.unsubTeam=null;G.mates=[];G.teamOf=t;
-      if(t!=null)G.unsubTeam=store.watchTeam(code,t,ms=>{G.mates=ms;draw()},e=>toast(errMsg(e)));
-    }
-    draw();
+    if(p){G.removed=false;G.selfLeft=false}
+    G.me=p;draw();
+  },e=>toast(errMsg(e)));
+  store.watchRoster(code,r=>{G.roster=r;if(G.view==='main')fillCompose()},e=>toast(errMsg(e)));
+  store.watchInbox(code,list=>{
+    G.inbox=list;
+    if(G.view==='main'){fillInbox();fillUnread();queueUnread()}
   },e=>toast(errMsg(e)));
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+  window.addEventListener('pagehide',()=>saveAns());
 
   async function wake(){
-    const on=G.view==='team'||G.view==='wait';
+    const on=G.view==='main';
     try{
       if(on&&!G.wake&&navigator.wakeLock&&document.visibilityState==='visible'){G.wake=await navigator.wakeLock.request('screen');G.wake.addEventListener('release',()=>{G.wake=null})}
       else if(!on&&G.wake){await G.wake.release();G.wake=null}
     }catch(e){}
   }
+  const saveAns=()=>LS.set('tsplit-ans-'+code,JSON.stringify(G.ans));
+  const shareAns=()=>{if(G.me)store.sendAnswers?.(code,G.ans)};
+  const qlist=()=>(G.s.questions||[]).filter(q=>q&&q.id&&String(q.text||'').trim());
   const top=()=>`<div class="gtop">${DOTS}<span>${esc(G.s.title||'심정공유')}</span><span class="gc">${esc(code)}</span></div>${store.demo?'<div class="dnote">체험 모드 · 같은 브라우저 안에서만 연결돼요</div>':''}`;
 
   function draw(){
     if(G.s===undefined||G.me===undefined)return;
     clearTimeout(loadT);
-    const v=G.s===null?'missing':!G.me?'join':G.me.team==null?'wait':'team';
+    const v=G.s===null?'missing':!G.me?'join':'main';
     document.body.className='v-'+v;
-    if(v==='team'){const[,bg,fg]=tc(G.me.team);document.body.style.setProperty('--tc',bg);document.body.style.setProperty('--tk',fg);meta.content=bg}
-    else meta.content=metaDefault;
     if(v==='missing'){
       app.innerHTML=`<div class="center"><div style="max-width:420px"><h2>세션을 찾을 수 없어요</h2><p class="muted">참가 코드 ${esc(code)}를 다시 확인하거나 진행자 화면의 QR을 다시 찍어 주세요. 진행자 화면이 켜져 있어야 해요.</p><a class="btn pri" href="${esc(BASE)}">코드 다시 입력</a></div></div>`;
     }else if(v==='join'){
@@ -711,61 +984,252 @@ function guestView(store,code){
       if(G.view==='join'&&G.joinKey===key){const t=$('.gtop span:nth-child(2)');if(t)t.textContent=G.s.title||'심정공유';}
       else{
         G.joinKey=key;
-        app.innerHTML=`<main class="guest">${top()}
+        app.innerHTML=`<main class="guest plain">${top()}
           <form class="card gcard" id="g-form">
             ${G.removed?'<p class="notice">진행자가 참여 목록에서 정리했어요. 다시 참여하려면 이름을 입력해 주세요.</p>':''}
             <h1>이름을 알려 주세요</h1>
-            <p class="muted">진행자가 팀을 나누면 이 화면에 내 팀 번호와 색이 나타나요.</p>
+            <p class="muted">이름을 넣으면 심정공유 질문이 차례대로 나와요. 팀이 정해지면 화면 맨 위에 내 팀 번호가 나타나요.</p>
             <input type="text" id="g-name" maxlength="20" autocomplete="name" enterkeyhint="go" placeholder="이름" aria-label="이름">
-            <button class="btn pri huge block" id="g-join">참여하기</button>
-            <p class="fine">이름은 진행자 화면과 같은 팀원에게 보여요.</p>
+            <button class="btn pri huge block" id="g-join">시작하기</button>
           </form></main>`;
         $('#g-name').value=LS.get('tsplit-name')||'';
         $('#g-form').onsubmit=async e=>{
           e.preventDefault();
           const name=$('#g-name').value.trim().replace(/\s+/g,' ').slice(0,20),b=$('#g-join');
           if(!name){toast('이름을 입력해 주세요');$('#g-name').focus();return}
-          LS.set('tsplit-name',name);b.disabled=true;b.textContent='참여하는 중…';
-          try{await store.join(code,name,G.s.owner)}catch(err){toast(errMsg(err));b.disabled=false;b.textContent='참여하기'}
+          LS.set('tsplit-name',name);b.disabled=true;b.textContent='들어가는 중…';
+          try{await store.join(code,name,G.s.owner)}catch(err){toast(errMsg(err));b.disabled=false;b.textContent='시작하기'}
         };
       }
-    }else if(v==='wait'){
-      const as=G.s.status==='assigned';
-      app.innerHTML=`<main class="guest">${top()}
-        <section class="wait">
-          <div class="hop" aria-hidden="true"><i></i><i></i><i></i></div>
-          <h1>${esc(G.me.name)}님, ${G.me.pending?'참여 신청 중…':'참여 완료!'}</h1>
-          <p class="muted">${G.me.pending?'진행자 화면에 이름을 전달하고 있어요. 진행자 화면이 켜져 있으면 곧 완료돼요.':as?'팀은 이미 나뉘었어요. 진행자가 곧 자리를 정해 줄 거예요.':'진행자가 팀을 나누면 이 화면에 바로 내 팀이 나타나요. 화면을 켜 둔 채 잠시 기다려 주세요.'}</p>
-          ${G.s.count?`<div class="cnt">지금 <b>${G.s.count}</b>명이 함께하고 있어요</div>`:''}
-        </section>
-        <div class="leave">${G.leaveArm?'<button class="btn block" data-g="leave-yes">참여 취소하고 나가기</button><button class="link" data-g="leave-no">계속 기다리기</button>':'<button class="link" data-g="leave">이름을 바꾸거나 나가기</button>'}</div>
-      </main>`;
     }else{
-      const key=`${G.s.round}-${G.me.team}`,reveal=key!==G.revealKey;G.revealKey=key;
-      if(reveal)try{navigator.vibrate&&navigator.vibrate([60,40,140])}catch(e){}
-      const t=G.me.team,[nm]=tc(t);
-      const mates=G.mates.some(p=>p.id===G.me.id)?G.mates.slice():[...G.mates,G.me];
-      mates.sort(byLead);
-      app.innerHTML=`<main class="team${reveal?' reveal':''}">
-        <div class="ttop">${esc(G.s.title||'심정공유')}</div>
-        <div class="tbig" aria-label="${t}팀"><span class="n">${t}</span><span class="t">팀</span></div>
-        <div class="tcolor">${nm} 팀</div>
-        <p class="find">같은 색 화면을 든 사람을 찾아 모이세요</p>
-        ${G.me.leader?'<div class="melead">이번 나눔은 내가 진행해요</div>':''}
-        <section class="wcard"><div class="lbl">우리 팀 ${mates.length}명</div>
-          <ul>${mates.map(p=>`<li>${esc(p.name)}${p.id===G.me.id?'<span class="badge me">나</span>':''}${p.leader?'<span class="badge">진행</span>':''}</li>`).join('')}</ul></section>
-        ${G.s.topic?`<section class="wcard"><div class="lbl">나눔 주제</div><p class="topic">${esc(G.s.topic)}</p></section>`:''}
-      </main>`;
+      if(G.view!=='main'){
+        app.innerHTML=`<main class="guest"><div class="gbar" id="g-bar" role="status" aria-live="polite"></div>${top()}
+          <div class="tabs" role="tablist"><button role="tab" data-g="tab" data-t="qa" id="t-qa">질문 답하기</button><button role="tab" data-g="tab" data-t="msg" id="t-msg">팀 카드<span class="tcount" id="g-unread" hidden></span></button></div>
+          <section class="card qcard" id="g-qa"></section>
+          <section class="card" id="g-msg" hidden>
+            <div class="lbl">받은 카드</div><div id="g-inbox"></div>
+            <div class="compose" id="g-compose"></div>
+            <details class="sent" id="g-sentbox" hidden><summary id="g-sentsum"></summary><ul class="cards" id="g-sent"></ul></details>
+          </section>
+          <div class="leave" id="g-leave"></div></main>`;
+        G.qaKey='';G.rosterKey='';fillLeave();setTab(G.tab);fillCompose();fillSent();shareAns();
+        $('#g-sentbox').addEventListener('toggle',e=>{if(e.target.open)fitAll(e.target)});
+      }
+      fillBar();fillQA();fillInbox();fillUnread();queueUnread();
     }
     G.view=v;wake();
   }
+  function fillBar(){
+    const b=$('#g-bar'),t=G.me.team;
+    if(t){
+      const key=G.s.round+'-'+t,fresh=key!==G.teamKey;
+      b.className='gbar on'+(fresh?' flash':'');
+      b.innerHTML=`<div class="tno">${t}<small>팀</small></div><div class="tmsg">같은 번호끼리 모여 주세요<span>${G.me.leader?'이번 나눔은 내가 진행해요':'질문 답은 계속 적을 수 있어요'}</span></div>`;
+      if(fresh){G.teamKey=key;try{navigator.vibrate&&navigator.vibrate([60,40,140])}catch(e){}}
+    }else{
+      G.teamKey=null;b.className='gbar';
+      b.innerHTML=`<span class="st"><i class="pulse"></i>${G.me.pending?'진행자 화면에 연결하는 중…':G.s.status==='assigned'?'곧 팀이 정해져요':'팀 배정 전이에요'}</span>${G.s.count?`<span class="st cnt">${G.s.count}명 참여 중</span>`:''}`;
+    }
+  }
+  function fillQA(){
+    const box=$('#g-qa'),list=qlist(),n=list.length;
+    if(G.step>n)G.step=n;
+    const key=JSON.stringify([G.step,list]);
+    if(key===G.qaKey)return;
+    G.qaKey=key;
+    if(!n){box.innerHTML=`<h2 class="qtext">${esc(G.me.name)}님, 환영해요</h2><p class="muted" style="margin:0">진행자가 질문을 준비하면 여기에 나타나요. 팀이 정해지면 맨 위에 팀 번호가 나와요.</p>`;return}
+    const dots=list.map((q,i)=>`<i class="${i===G.step?'on':String(G.ans[q.id]||'').trim()?'done':''}"></i>`).join('');
+    if(G.step<n){
+      const q=list[G.step];
+      box.innerHTML=`<div class="qhead"><span>질문 ${G.step+1} / ${n}</span><span class="qdots" aria-hidden="true">${dots}</span></div>
+        <h2 class="qtext">${esc(q.text)}</h2>${q.note?`<p class="qnote">${esc(q.note)}</p>`:''}
+        <textarea id="g-ans" rows="7" placeholder="떠오르는 대로 편하게 적어 보세요" aria-label="답 쓰기">${esc(G.ans[q.id]||'')}</textarea>
+        <div class="qnav"><button class="btn" data-g="prev" ${G.step?'':'disabled'}>이전</button><button class="btn pri" data-g="next">${G.step===n-1?'다 적었어요':'다음 질문'}</button></div>`;
+      const ta=$('#g-ans');ta.oninput=()=>{G.ans[q.id]=ta.value;markDay();later('ans',saveAns,300);later('ansup',shareAns,1200)};
+    }else{
+      box.innerHTML=`<div class="qhead"><span>내가 쓴 답</span><span class="qdots" aria-hidden="true">${dots}</span></div>
+        <p class="muted" style="margin:6px 0 2px">나눔 시간에 보면서 이야기해 보세요. 언제든 다시 고칠 수 있어요.</p>
+        <div class="copyrow${navigator.share?' two':''}"><button class="btn pri" data-g="copyall">내 답 전체 복사하기</button>${navigator.share?'<button class="btn" data-g="shareall">공유</button>':''}</div>
+        <ul class="sum">${list.map((q,i)=>{const a=String(G.ans[q.id]||'').trim();return`<li><div class="q"><span>${i+1}. ${esc(q.text)}</span><button data-g="edit" data-i="${i}">고치기</button></div><p class="a${a?'':' empty'}">${esc(a||'아직 적지 않았어요')}</p></li>`}).join('')}</ul>`;
+    }
+  }
+  /* the day they wrote it: kept from the first answer typed on this phone */
+  const dayOf=t=>{const d=new Date(t);return`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`};
+  const markDay=()=>{if(!LS.get('tsplit-day-'+code))LS.set('tsplit-day-'+code,String(Date.now()))};
+  const answersText=()=>`${dayOf(+LS.get('tsplit-day-'+code)||Date.now())} 심정공유\n\n`+qlist().map((q,i)=>`${i+1}. ${q.text}\n${String(G.ans[q.id]||'').trim()||'(아직 적지 않았어요)'}`).join('\n\n');
+  const when=t=>{const d=new Date(t),h=d.getHours();return`${d.getMonth()+1}/${d.getDate()} ${h<12?'오전':'오후'} ${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`};
+  function markSeen(){const top=(G.inbox||[]).reduce((m,x)=>Math.max(m,x.at),0);if(top>G.seenAt){G.seenAt=top;LS.set('tsplit-seenat-'+code,String(top))}}
+  function setTab(t){
+    G.tab=t;const qa=$('#g-qa'),ms=$('#g-msg');if(!qa)return;
+    qa.hidden=t!=='qa';ms.hidden=t!=='msg';
+    $('#t-qa').setAttribute('aria-selected',t==='qa');$('#t-msg').setAttribute('aria-selected',t==='msg');
+    if(t==='msg')fitAll($('#g-msg'));fillUnread();
+  }
+  function fillUnread(){const u=$('#g-unread');if(!u)return;const n=(G.inbox||[]).filter(x=>x.at>G.seenAt).length;u.hidden=!n;u.textContent=n}
+  /* ---- message cards: message only, handwriting, lit from above ---- */
+  const cardHTML=text=>`<div class="mc"><div class="mc-body"><p class="mc-text">${esc(text)}</p></div></div>`;
+  /* biggest font (in card-width units) that keeps the whole message inside the text box.
+     Words written without a space stay on one line together; they only break if even the smallest size can't hold them.
+     While writing, a hidden copy measures the text so the box can stay centred. */
+  function fitText(el,min,max){
+    const box=el.parentElement;if(!box||!box.clientHeight)return;
+    const ta=el.tagName==='TEXTAREA';let m=el;
+    if(ta){
+      m=box.querySelector('.mc-mirror');
+      if(!m){m=document.createElement('div');m.className='mc-text mc-mirror';m.setAttribute('aria-hidden','true');box.appendChild(m)}
+      m.textContent=(el.value||el.placeholder)+(el.value.endsWith('\n')?'\u200b':'');
+    }
+    const size=v=>ta?`max(16px,${v}cqw)`:v+'cqw';
+    const fits=()=>m.offsetHeight<=box.clientHeight+1&&m.scrollWidth<=box.clientWidth+1;
+    m.style.overflowWrap='normal';
+    let lo=min,hi=max;
+    for(let i=0;i<10;i++){const mid=(lo+hi)/2;m.style.fontSize=size(mid);if(fits())lo=mid;else hi=mid}
+    m.style.fontSize=size(lo);
+    const brk=!fits();if(brk)m.style.overflowWrap='anywhere';
+    if(ta){el.style.fontSize=size(lo);el.style.overflowWrap=brk?'anywhere':'normal';const h=Math.min(m.offsetHeight,box.clientHeight);el.style.height=h+'px';el.style.overflowY=m.offsetHeight>box.clientHeight?'auto':'hidden'}
+  }
+  const fitAll=(root=document)=>root.querySelectorAll('.mc-text').forEach(el=>fitText(el,4,13.5));
+  try{document.fonts.ready.then(()=>fitAll());document.fonts.addEventListener('loadingdone',()=>fitAll())}catch(e){}
+  addEventListener('resize',()=>later('fit',()=>fitAll(),150));
+  const STAR='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="gstar"><stop offset="0" stop-color="#FFFBEA"/><stop offset=".55" stop-color="#F6D58E"/><stop offset="1" stop-color="#C9963F"/></radialGradient></defs><path d="M50 2C53 34 66 47 98 50 66 53 53 66 50 98 47 66 34 53 2 50 34 47 47 34 50 2Z" fill="url(#gstar)"/></svg>';
+  const rnd01=()=>Math.random();
+  const dustHTML=(n,yMin,yMax)=>Array.from({length:n},()=>`<i style="--x:${(rnd01()*100).toFixed(1)}%;--y:${(yMin+rnd01()*(yMax-yMin)).toFixed(1)}%;--s:${(3+rnd01()*5).toFixed(1)}px;--d:${(2.6+rnd01()*2.4).toFixed(2)}s;--dl:${(rnd01()*2.5).toFixed(2)}s"></i>`).join('');
+
+  /* the same card as a 1080x1350 picture */
+  async function cardImage(text){
+    const W=1080,H=1512,c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d'),FF='"Nanum Pen Script","Gaegu",cursive';
+    try{await document.fonts.load('400 100px "Nanum Pen Script"',text)}catch(e){}
+    const base=x.createLinearGradient(0,0,0,H);base.addColorStop(0,'#2E2246');base.addColorStop(1,'#1E1630');x.fillStyle=base;x.fillRect(0,0,W,H);
+    const glow=(cx,cy,rx,ry,stops)=>{x.save();x.translate(cx,cy);x.scale(rx/ry,1);const g=x.createRadialGradient(0,0,0,0,0,ry);stops.forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(-W*4,-H*4,W*8,H*8);x.restore()};
+    glow(W/2,-.08*H,.85*W,.6*H,[[0,'rgba(255,222,150,.55)'],[.45,'rgba(255,222,150,.12)'],[.7,'rgba(255,222,150,0)'],[1,'rgba(255,222,150,0)']]);
+    glow(W/2,1.12*H,.8*W,.5*H,[[0,'rgba(150,120,220,.45)'],[.7,'rgba(150,120,220,0)'],[1,'rgba(150,120,220,0)']]);
+    const bw=W*.76,bh=H*.64,LH=1.3,lines=(fs,brk)=>{x.font=`400 ${fs}px ${FF}`;const out=[];
+      for(const para of String(text).split('\n')){let cur='';
+        for(const word of para.split(' ')){const t=cur?cur+' '+word:word;
+          if(x.measureText(t).width<=bw){cur=t;continue}
+          if(cur)out.push(cur);cur='';
+          if(x.measureText(word).width<=bw){cur=word;continue}
+          if(!brk)return null;
+          for(const ch of word){if(x.measureText(cur+ch).width>bw){out.push(cur);cur=ch}else cur+=ch}}
+        out.push(cur)}
+      return out};
+    let fs=Math.floor(W*.135),L=null;for(;fs>=30;fs-=1){L=lines(fs,false);if(L&&L.length*fs*LH<=bh)break}
+    if(!L||L.length*fs*LH>bh){fs=30;L=lines(fs,true)}
+    x.font=`400 ${fs}px ${FF}`;x.fillStyle='#FFF8EA';x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(255,214,140,.4)';x.shadowBlur=fs*.3;
+    const lh=fs*LH,y0=H/2-(L.length-1)*lh/2;L.forEach((l,i)=>x.fillText(l,W/2,y0+i*lh));
+    return new Promise(r=>c.toBlob(r,'image/png'));
+  }
+  async function saveCard(text,at){
+    const blob=await cardImage(text),d=new Date(at||Date.now());
+    const name=`메시지 카드 ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.png`,file=new File([blob],name,{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);toast('카드를 이미지로 저장했어요');
+  }
+
+  /* arrival: one card at a time */
+  const shown=new Set(),queue=[];let ovOpen=false;
+  function queueUnread(){
+    if(G.view!=='main')return;
+    (G.inbox||[]).filter(x=>x.at>G.seenAt&&!shown.has(x.mid)).sort((a,b)=>a.at-b.at).forEach(x=>{shown.add(x.mid);queue.push(x)});
+    playNext();
+  }
+  function playNext(){if(ovOpen||!queue.length)return;ovOpen=true;showCard(queue.shift(),true)}
+  function showCard(x,arrive){
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ov=document.createElement('div');
+    ov.className='ov '+(arrive?'arrive':'view flipped');ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','메시지 카드');
+    ov.innerHTML=`<div class="ov-bg" data-g="ovclose"></div><div class="glory" aria-hidden="true"><div class="rays"></div><div class="beam"></div><div class="dust">${dustHTML(arrive?30:16,15,95)}</div></div>
+      <p class="ov-hint">${arrive?'카드가 도착했어요':''}</p>
+      <div class="ov-stage"><div class="halo" aria-hidden="true"></div><div class="flip"><div class="flip-in"><div class="face back">${STAR}</div><div class="face front">${cardHTML(x.text)}<i class="shine"></i></div></div></div></div>
+      <div class="ov-actions"><button class="btn" data-g="savecard">이미지로 저장</button><button class="btn pri" data-g="ovclose">닫기</button></div>`;
+    document.body.appendChild(ov);fitAll(ov);ov._msg=x;G.ov=ov;
+    const reveal=()=>{ov.classList.add('flipped','reveal');$('[data-g=ovclose].btn',ov).focus({preventScroll:true})};
+    if(!arrive||reduce)reveal();
+    else{try{navigator.vibrate&&navigator.vibrate([30,80,30])}catch(e){}setTimeout(()=>ov.classList.add('flipped'),1500);setTimeout(reveal,2550)}
+  }
+  function closeCard(){
+    const ov=G.ov;if(!ov||ov.classList.contains('closing'))return;
+    const x=ov._msg;if(x&&x.at>G.seenAt){G.seenAt=x.at;LS.set('tsplit-seenat-'+code,String(x.at))}
+    ov.classList.add('closing');setTimeout(()=>{ov.remove();G.ov=null;ovOpen=false;fillInbox();fillUnread();playNext()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:460);
+  }
+  document.addEventListener('click',async e=>{
+    if(!G.ov)return;
+    if(e.target.closest('[data-g=ovclose]'))closeCard();
+    else{const s=e.target.closest('[data-g=savecard]');if(s){s.disabled=true;try{await saveCard(G.ov._msg.text,G.ov._msg.at)}catch(err){toast('이미지를 만들지 못했어요')}s.disabled=false}}
+  });
+  document.addEventListener('keydown',e=>{if(G.ov&&e.key==='Escape')closeCard()});
+  function fillInbox(){
+    const box=$('#g-inbox');if(!box)return;const list=G.inbox||[];
+    box.innerHTML=list.length?`<ul class="cards">${list.map((x,i)=>`<li><button type="button" data-g="open" data-i="${i}" aria-label="받은 카드 크게 보기">${x.at>G.seenAt?'<span class="newdot">NEW</span>':''}${cardHTML(x.text)}</button><span class="meta">${when(x.at)}</span></li>`).join('')}</ul>`
+      :'<p class="cards-empty">아직 받은 카드가 없어요. 팀원이 보내면 카드가 날아와요.</p>';
+    fitAll(box);
+  }
+  function fillCompose(){
+    const box=$('#g-compose');if(!box)return;
+    const r=G.roster,key=JSON.stringify(r);if(key===G.rosterKey)return;G.rosterKey=key;
+    const keep=$('#g-mtext')?.value||'';
+    if(!r||!r.team){box.innerHTML='<p class="muted" style="margin:0">팀이 정해지면 같은 팀 사람에게 메시지 카드를 보낼 수 있어요.</p>';return}
+    if(r.loading){box.innerHTML='<p class="muted" style="margin:0">팀원 정보를 불러오는 중…</p>';return}
+    if(!r.mates.length){box.innerHTML=`<p class="muted" style="margin:0">우리 ${r.team}팀에 아직 다른 사람이 없어요.</p>`;return}
+    if(!r.mates.some(m=>m.id===G.to&&m.ok))G.to=null;
+    box.innerHTML=`<div class="lbl">우리 ${r.team}팀에게 카드 보내기 <span class="opt">받는 사람을 고르세요</span></div>
+      <div class="mates">${r.mates.map(m=>`<button type="button" class="mate${G.to===m.id?' on':''}" data-g="to" data-id="${esc(m.id)}" aria-pressed="${G.to===m.id}"${m.ok?'':' disabled'}>${esc(m.name)}</button>`).join('')}</div>
+      <div class="mc-wrap" id="g-cardwrap"><div class="mc mc-edit" id="g-card"><div class="mc-body"><textarea id="g-mtext" class="mc-text" maxlength="200" placeholder="여기에 마음을 담아 적어 보세요" aria-label="카드에 적을 메시지"></textarea></div></div><div class="send-fx" aria-hidden="true"></div></div>
+      <div class="mc-meta"><span>카드에는 이름 없이 메시지만 나가요</span><span class="count" id="g-mcount">0/200</span></div>
+      <button class="btn pri block huge" data-g="send">카드 보내기</button>
+      <p class="fine">카드는 받는 사람만 열어 볼 수 있어요. 진행자도 볼 수 없어요.</p>`;
+    const ta=$('#g-mtext');ta.value=keep;
+    const sync=()=>{$('#g-mcount').textContent=ta.value.length+'/200';fitText(ta,4,13.5)};
+    ta.oninput=sync;requestAnimationFrame(sync);
+  }
+  function fillSent(){
+    const d=$('#g-sentbox');if(!d)return;d.hidden=!G.sent.length;
+    $('#g-sentsum').textContent=`보낸 카드 ${G.sent.length}장`;
+    $('#g-sent').innerHTML=G.sent.slice().reverse().map(x=>`<li>${cardHTML(x.text)}<span class="meta">${esc(x.to)}에게 · ${when(x.at)}</span></li>`).join('');
+    if(d.open)fitAll(d);
+  }
+  function fillLeave(){
+    const l=$('#g-leave');if(!l)return;
+    l.innerHTML=G.leaveArm?'<button class="btn block" data-g="leave-yes">참여 취소하고 나가기</button><button class="link" data-g="leave-no">계속하기</button>':'<button class="link" data-g="leave">이름을 바꾸거나 나가기</button>';
+  }
   app.onclick=async e=>{
-    const b=e.target.closest('[data-g]');if(!b)return;
+    const b=e.target.closest('[data-g]');if(!b||b.disabled)return;
     const a=b.dataset.g;
     if(a==='reload')location.reload();
-    else if(a==='leave'){G.leaveArm=true;draw()}
-    else if(a==='leave-no'){G.leaveArm=false;draw()}
-    else if(a==='leave-yes'){G.selfLeft=true;b.disabled=true;try{await store.leave(code)}catch(err){G.selfLeft=false;toast(errMsg(err));b.disabled=false}}
+    else if(a==='prev'||a==='next'||a==='edit'){
+      saveAns();shareAns();G.step=a==='edit'?+b.dataset.i:Math.max(0,G.step+(a==='next'?1:-1));
+      LS.set('tsplit-step-'+code,G.step);G.qaKey='';fillQA();
+      const box=$('#g-qa');if(box)window.scrollTo({top:Math.max(0,box.offsetTop-90),behavior:'smooth'});
+    }
+    else if(a==='copyall'||a==='shareall'){
+      saveAns();const txt=answersText();
+      if(a==='shareall'){try{await navigator.share({title:G.s.title||'심정공유',text:txt});return}catch(err){if(err.name==='AbortError')return}}
+      copyText(txt).then(()=>toast('답을 모두 복사했어요. 메모나 카톡에 붙여 넣으세요.'),()=>toast('복사하지 못했어요. 답을 길게 눌러 직접 선택해 주세요.'));
+    }
+    else if(a==='tab')setTab(b.dataset.t);
+    else if(a==='to'){G.to=b.dataset.id;document.querySelectorAll('.mate').forEach(x=>{const on=x.dataset.id===G.to;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
+    else if(a==='open'){const x=(G.inbox||[])[+b.dataset.i];if(x&&!G.ov){ovOpen=true;showCard(x,false)}}
+    else if(a==='send'){
+      const ta=$('#g-mtext'),text=ta.value.trim(),to=(G.roster?.mates||[]).find(m=>m.id===G.to);
+      if(!to){toast('받는 사람을 골라 주세요');return}
+      if(!text){toast('카드에 메시지를 적어 주세요');ta.focus();return}
+      b.disabled=true;b.textContent='보내는 중…';
+      try{
+        await store.sendMsg(code,to.id,text);
+        G.sent.push({to:to.name,text,at:Date.now()});LS.set('tsplit-sent-'+code,JSON.stringify(G.sent));
+        const wrap=$('#g-cardwrap'),card=$('#g-card'),fx=$('.send-fx',wrap);
+        fx.innerHTML='<div class="sbeam"></div>'+Array.from({length:22},()=>`<i style="--x:${(20+rnd01()*60).toFixed(1)}%;--y:${(rnd01()*40).toFixed(1)}%;--s:${(3+rnd01()*5).toFixed(1)}px;--dl:${(rnd01()*.6).toFixed(2)}s"></i>`).join('');
+        wrap.classList.add('sending');try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+        setTimeout(()=>{wrap.classList.remove('sending');fx.innerHTML='';ta.value='';ta.dispatchEvent(new Event('input'));card.classList.add('back');setTimeout(()=>card.classList.remove('back'),650)},1450);
+        toast(`${to.name}님에게 카드를 보냈어요`);fillSent();
+      }catch(err){toast(errMsg(err))}
+      b.disabled=false;b.textContent='카드 보내기';
+    }
+    else if(a==='leave'){G.leaveArm=true;fillLeave()}
+    else if(a==='leave-no'){G.leaveArm=false;fillLeave()}
+    else if(a==='leave-yes'){G.selfLeft=true;G.leaveArm=false;b.disabled=true;try{await store.leave(code)}catch(err){G.selfLeft=false;toast(errMsg(err));b.disabled=false}}
   };
 }
 
@@ -775,7 +1239,7 @@ function guestView(store,code){
   const code=(q.get('s')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
   let store;
   const live=location.protocol!=='file:'&&!q.has('demo');
-  try{store=FIREBASE_CONFIG.projectId?await withTimeout(firebaseStore(),15000):live?await withTimeout(liveStore(),20000):demoStore();store.onStatus?.(setNet)}
+  try{store=live?await withTimeout(liveStore(),20000):demoStore();store.onStatus?.(setNet)}
   catch(e){app.innerHTML=`<div class="center"><div style="max-width:420px"><h2>서버에 연결하지 못했어요</h2><p class="muted">${esc(errMsg(e))}</p><button class="btn pri" id="rl">다시 시도</button></div></div>`;$('#rl').onclick=()=>location.reload();return}
   if(!code)startView(store);
   else if(q.has('host'))hostView(store,code);
