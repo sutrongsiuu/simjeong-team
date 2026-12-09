@@ -60,7 +60,7 @@ input[type=text]:focus,textarea:focus{border-color:#7C5CFF;outline:0}
 .demo,.dnote{background:light-dark(#FFF3C4,#372E10);color:light-dark(#5B4500,#F7DC86);padding:10px max(2vw,16px);font-size:14px}
 .dnote{padding:10px 14px;border-radius:12px}
 .badge{display:inline-block;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-left:6px;vertical-align:2px;background:color-mix(in srgb,currentColor 16%,transparent)}
-#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241B33;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:.25s;z-index:9;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#241B33;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .net{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
 .net i{width:9px;height:9px;border-radius:50%;background:#F5A524}
@@ -267,6 +267,13 @@ textarea.mc-text::placeholder{color:rgba(27,27,27,.38)}
 /* card grids (received / sent) */
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .cards button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative}
+/* save sheet: the finished card picture, which can also be long-pressed to save it */
+.ss{position:fixed;inset:0;z-index:45;background:rgba(18,12,28,.985);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));animation:fadeIn .25s both}
+.ss-msg{margin:0;color:#FBEBC8;font-size:18px;font-weight:800;text-align:center}
+.ss-img{display:block;width:auto;max-width:min(88vw,420px);max-height:62vh;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.5);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.ss-hint{margin:0;color:rgba(255,255,255,.82);font-size:14.5px;line-height:1.55;text-align:center;max-width:420px;word-break:keep-all}
+.ss .btn{min-width:140px}
+.ss .btn.pri{background:linear-gradient(135deg,#F6D58E,#D9A74A);color:#2A1F3D;border:0}
 .cards .newdot{position:absolute;top:-6px;right:-6px;z-index:2;background:linear-gradient(135deg,#F6D58E,#D9A74A);color:#2A1F3D;font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px}
 .cards .meta{display:block;margin-top:6px;font-size:12px;color:var(--mute);text-align:center}
 .cards-empty{color:var(--mute);margin:0}
@@ -1120,14 +1127,37 @@ function guestView(store,code){
     if(!L||L.length*fs*LH>bh){fs=fmin;L=lines(fs,true)}
     x.font=`400 ${fs}px ${FF}`;x.fillStyle='#1B1B1B';x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(248,245,238,.9)';x.shadowBlur=W*.01;
     const lh=fs*LH,y0=by+bh/2-(L.length-1)*lh/2;L.forEach((l,i)=>x.fillText(l,bx+bw/2,y0+i*lh));
-    return new Promise(r=>c.toBlob(r,'image/png'));
+    return new Promise(r=>c.toBlob(r,'image/jpeg',.92));
   }
+  /* saving a card picture
+     - iPhone: share sheet ("이미지 저장" puts it in Photos)
+     - Android: download (shows up in the gallery's Download album) + the picture to long-press, in case the download is blocked
+     - in-app browsers (KakaoTalk, Naver, Instagram …): downloads usually don't work there, so the picture to long-press (or screenshot)
+     - computers: download */
+  const UA=navigator.userAgent,IS_IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+    IS_AND=/Android/i.test(UA),IN_APP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
+  const blobs=new Map();
+  const cardBlob=text=>{if(!blobs.has(text)){if(blobs.size>12)blobs.delete(blobs.keys().next().value);blobs.set(text,cardImage(text).catch(e=>{blobs.delete(text);throw e}))}return blobs.get(text)};
+  const toDataURL=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+  function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  async function saveSheet(blob,msg,hint){
+    closeSheet();const src=await toDataURL(blob);
+    const el=document.createElement('div');el.className='ss';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','카드 이미지 저장');
+    el.innerHTML=`<p class="ss-msg">${esc(msg)}</p><img class="ss-img" src="${src}" alt="메시지 카드 이미지"><p class="ss-hint">${esc(hint)}</p><button class="btn pri" data-g="ssclose">닫기</button>`;
+    document.body.appendChild(el);G.ss=el;if(G.ov)G.ov.style.visibility='hidden';$('[data-g=ssclose]',el).focus({preventScroll:true});
+  }
+  function closeSheet(){if(G.ss){G.ss.remove();G.ss=null}if(G.ov)G.ov.style.visibility=''}
   async function saveCard(text,at){
-    const blob=await cardImage(text),d=new Date(at||Date.now());
-    const name=`메시지 카드 ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.png`,file=new File([blob],name,{type:'image/png'});
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),5000);toast('카드를 이미지로 저장했어요');
+    const blob=await cardBlob(text),d=new Date(at||Date.now());
+    const name=`메시지 카드 ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.jpg`,file=new File([blob],name,{type:'image/jpeg'});
+    if(IN_APP){await saveSheet(blob,'이미지를 길게 눌러 저장해 주세요','‘이미지 저장’이 보이지 않으면 이 화면을 캡처해도 돼요.');return}
+    if(IS_IOS){
+      try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+      await saveSheet(blob,'이미지를 길게 눌러 저장해 주세요','‘사진 앱에 저장’을 누르면 사진첩에 들어가요.');return;
+    }
+    download(blob,name);
+    if(IS_AND)await saveSheet(blob,'이미지를 저장했어요','갤러리의 ‘다운로드(Download)’ 앨범에서 볼 수 있어요. 저장이 안 됐다면 이미지를 길게 눌러 ‘이미지 저장’을 눌러 주세요.');
+    else toast('카드를 이미지로 저장했어요');
   }
 
   /* arrival: one card at a time */
@@ -1146,22 +1176,23 @@ function guestView(store,code){
       <p class="ov-hint">${arrive?'카드가 도착했어요':''}</p>
       <div class="ov-stage"><div class="halo" aria-hidden="true"></div><div class="flip"><div class="flip-in"><div class="face back">${STAR}</div><div class="face front">${cardHTML(x.text)}<i class="shine"></i></div></div></div></div>
       <div class="ov-actions"><button class="btn" data-g="savecard">이미지로 저장</button><button class="btn pri" data-g="ovclose">닫기</button></div>`;
-    document.body.appendChild(ov);fitAll(ov);ov._msg=x;G.ov=ov;
+    document.body.appendChild(ov);fitAll(ov);ov._msg=x;G.ov=ov;cardBlob(x.text).catch(()=>{});
     const reveal=()=>{ov.classList.add('flipped','reveal');$('[data-g=ovclose].btn',ov).focus({preventScroll:true})};
     if(!arrive||reduce)reveal();
     else{try{navigator.vibrate&&navigator.vibrate([30,80,30])}catch(e){}setTimeout(()=>ov.classList.add('flipped'),1500);setTimeout(reveal,2550)}
   }
   function closeCard(){
     const ov=G.ov;if(!ov||ov.classList.contains('closing'))return;
-    const x=ov._msg;if(x&&x.at>G.seenAt){G.seenAt=x.at;LS.set('tsplit-seenat-'+code,String(x.at))}
+    const x=ov._msg;if(x&&!x.sent&&x.at>G.seenAt){G.seenAt=x.at;LS.set('tsplit-seenat-'+code,String(x.at))}
     ov.classList.add('closing');setTimeout(()=>{ov.remove();G.ov=null;ovOpen=false;fillInbox();fillUnread();playNext()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:460);
   }
   document.addEventListener('click',async e=>{
-    if(!G.ov)return;
+    if(e.target.closest('[data-g=ssclose]')){closeSheet();return}
+    if(!G.ov||G.ss)return;
     if(e.target.closest('[data-g=ovclose]'))closeCard();
     else{const s=e.target.closest('[data-g=savecard]');if(s){s.disabled=true;try{await saveCard(G.ov._msg.text,G.ov._msg.at)}catch(err){toast('이미지를 만들지 못했어요')}s.disabled=false}}
   });
-  document.addEventListener('keydown',e=>{if(G.ov&&e.key==='Escape')closeCard()});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(G.ss)closeSheet();else if(G.ov)closeCard()});
   function fillInbox(){
     const box=$('#g-inbox');if(!box)return;const list=G.inbox||[];
     box.innerHTML=list.length?`<ul class="cards">${list.map((x,i)=>`<li><button type="button" data-g="open" data-i="${i}" aria-label="받은 카드 크게 보기">${x.at>G.seenAt?'<span class="newdot">NEW</span>':''}${cardHTML(x.text)}</button><span class="meta">${when(x.at)}</span></li>`).join('')}</ul>`
@@ -1189,7 +1220,7 @@ function guestView(store,code){
   function fillSent(){
     const d=$('#g-sentbox');if(!d)return;d.hidden=!G.sent.length;
     $('#g-sentsum').textContent=`보낸 카드 ${G.sent.length}장`;
-    $('#g-sent').innerHTML=G.sent.slice().reverse().map(x=>`<li>${cardHTML(x.text)}<span class="meta">${esc(x.to)}에게 · ${when(x.at)}</span></li>`).join('');
+    $('#g-sent').innerHTML=G.sent.map((x,i)=>[x,i]).reverse().map(([x,i])=>`<li><button type="button" data-g="opensent" data-i="${i}" aria-label="보낸 카드 크게 보기">${cardHTML(x.text)}</button><span class="meta">${esc(x.to)}에게 · ${when(x.at)}</span></li>`).join('');
     if(d.open)fitAll(d);
   }
   function fillLeave(){
@@ -1213,6 +1244,7 @@ function guestView(store,code){
     else if(a==='tab')setTab(b.dataset.t);
     else if(a==='to'){G.to=b.dataset.id;document.querySelectorAll('.mate').forEach(x=>{const on=x.dataset.id===G.to;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
     else if(a==='open'){const x=(G.inbox||[])[+b.dataset.i];if(x&&!G.ov){ovOpen=true;showCard(x,false)}}
+    else if(a==='opensent'){const x=G.sent[+b.dataset.i];if(x&&!G.ov){ovOpen=true;showCard({text:x.text,at:x.at,sent:true},false)}}
     else if(a==='send'){
       const ta=$('#g-mtext'),text=ta.value.trim(),to=(G.roster?.mates||[]).find(m=>m.id===G.to);
       if(!to){toast('받는 사람을 골라 주세요');return}
